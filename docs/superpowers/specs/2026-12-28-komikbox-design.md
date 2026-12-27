@@ -10,7 +10,7 @@ Komik Box adalah pembaca komik native iOS untuk dipakai sendiri (di-sideload via
 ## 2. Goals
 
 - Baca chapter webtoon (strip kontinu) dan manga (per halaman, termasuk spread 2 halaman landscape).
-- Lanjut baca cepat: posisi halaman tersimpan per chapter, chapter selesai otomatis di ≥95%.
+- Lanjut baca cepat: posisi halaman tersimpan per chapter, chapter selesai otomatis saat halaman terakhir terlihat.
 - Bookmark 4 status (Sedang dibaca, Baca nanti, Selesai, Berhenti), riwayat baca, rak Update untuk chapter baru.
 - Unduh chapter per chapter (manual), kualitas normal/hemat, dikelola di tab Rak, tampil pemakaian penyimpanan.
 - Jelajah katalog dengan filter lengkap dan pencarian judul/author/artist.
@@ -53,7 +53,7 @@ Komik Box adalah pembaca komik native iOS untuk dipakai sendiri (di-sideload via
 | 8 | Bookmark | 4 status: Sedang dibaca, Baca nanti, Selesai, Berhenti |
 | 9 | Beranda | Rak: Lanjutkan, Update, Rekomendasi (home), Populer (top) |
 | 10 | Unduhan | Manual: unduh → ada di Rak → hapus sendiri; tanpa batas kuota, tampilkan pemakaian; hanya berjalan saat app aktif |
-| 11 | Progress | Simpan posisi tiap pindah halaman (debounce); chapter selesai otomatis di ≥95% |
+| 11 | Progress | Simpan posisi tiap pindah halaman (debounce); chapter selesai otomatis saat halaman terakhir terlihat (§6.2) |
 | 12 | Reader kontrol | Tap tengah sembunyikan/tampilkan UI; swipe kiri/kanan ganti chapter di mode halaman; tombol next/prev di bar bawah |
 | 13 | Cari | Judul (q), author, artist terpisah; saran dari Populer; riwayat pencarian lokal |
 | 14 | Filter Jelajah | Lengkap: genre, tema, subformat, format, status, minimal chapter, author, artist, urutan |
@@ -74,6 +74,18 @@ Komik Box adalah pembaca komik native iOS untuk dipakai sendiri (di-sideload via
 - `limit=2000` untuk daftar chapter (cukup untuk seri terpanjang yang diketahui: 956).
 - Unduhan berurutan per seri, 2 seri paralel; file di `Application Support/Downloads/<mangaID>/<chapterID>/`.
 - Semua teks UI dalam satu file `Strings.swift` (bahasa Indonesia saja).
+
+### 6.2 Hasil builder check — panggilan yang saya ambil (periksa saat membaca)
+
+| Isu | Keputusan |
+|---|---|
+| Mode reader default | Ditentukan dari gambar halaman: rasio tinggi/lebar halaman pertama ≥ 2,2 → **strip**; selain itu **paged**. Spread otomatis di landscape lebar ≥ 700 pt (dapat dimatikan). Override manual disimpan per seri (`AppStorage`), tombol "Spread" hanya per sesi |
+| Definisi chapter selesai | Saat halaman terakhir (indeks `pageCount-1`) terlihat di layar. `isCompleted` **sticky**: baca ulang tidak mengubahnya kembali. Formula lama `≥95%` dibuang |
+| Bookmark otomatis | Tidak. Lanjut baca memakai `ChapterProgress`; bookmark hanya dibuat/diubah lewat tombol di Detail. Status bookmark tidak diubah otomatis saat chapter selesai |
+| `seenLatestChapterNumber` | Diisi `latestChapterNumber` saat bookmark dibuat (jadi seri baru di-bookmark tidak langsung "baru"), lalu diperbarui ke `latest` saat Detail seri dibuka. Badge tab Rak = jumlah bookmark dengan `latest > seen`. Section Update beranda memakai daftar yang sama |
+| Posisi di mode strip | Simpan `pageIndex` + `pageOffset` (0…1, posisi relatif di dalam gambar halaman). Ganti halaman kembali ke posisi tersebut |
+| Swipe mode paged | Swipe horizontal = pindah halaman. Swipe kiri di halaman terakhir = chapter berikutnya; swipe kanan di halaman pertama = chapter sebelumnya |
+| Offline lanjut chapter | Unduhan menyimpan manifest termasuk urutan chapter seri (`manga_id`, `chapter_number`). Saat offline, akhir chapter menawarkan chapter terunduh berikutnya; unduhan bisa dibuka dari Detail, Bookmark, dan Rak → Unduhan |
 
 ## 7. Ringkasan API yang dipakai
 
@@ -106,7 +118,7 @@ Sources/
     Reader/    ReaderView (strip/paged/spread), ReaderChrome, PageImage
     Settings/  SettingsView
   DesignSystem/ Theme, CoverCard, Chip, SegmentedPicker, SectionHeader
-Tests/         DecodeTests (fixture JSON), LibraryLogicTests (status/progress/selesai 95%)
+Tests/         DecodeTests (fixture JSON), LibraryLogicTests (status/progress/selesai)
 ```
 
 - Pola: `View` → `@Observable` ViewModel → `APIClient` atau `LibraryStore`. Tidak ada singleton mutable kecuali `APIClient.shared` dan `ImageLoader.shared`.
@@ -128,8 +140,9 @@ Tests/         DecodeTests (fixture JSON), LibraryLogicTests (status/progress/se
   @Attribute(.unique) var chapterID: String
   var mangaID: String; var chapterNumber: Int
   var pageIndex: Int                    // 0-based
+  var pageOffset: Double                // 0…1 posisi di dalam gambar halaman (mode strip)
   var pageCount: Int
-  var isCompleted: Bool
+  var isCompleted: Bool                 // sticky: true saat halaman terakhir terlihat
   var updatedAt: Date
 }
 @Model final class DownloadedChapter {
@@ -146,8 +159,8 @@ Tests/         DecodeTests (fixture JSON), LibraryLogicTests (status/progress/se
 ```
 
 - `ReadingStatus` dan status lain `String`-backed enum agar aman di SwiftData.
-- "Lanjutkan" = chapter dengan `ChapterProgress.updatedAt` terbaru per manga, ditambah `pageIndex+1 < pageCount` atau belum selesai.
-- "Selesai" chapter = `pageIndex >= ceil(0.95 * pageCount) - 1` saat halaman terakhir terlihat.
+- "Lanjutkan" = untuk tiap manga, ambil `ChapterProgress` dengan `updatedAt` terbaru. Tampil di rak Lanjutkan bila chapter itu belum `isCompleted` atau masih ada chapter sesudahnya. Chapter yang dibuka = chapter tersebut pada `pageIndex`/`pageOffset`.
+- "Selesai" chapter = halaman terakhir (`pageIndex == pageCount-1`) terlihat di layar (lihat §6.2). `isCompleted` tidak pernah dikembalikan ke `false`.
 
 ### 8.2 Alur utama
 
@@ -156,7 +169,7 @@ Tests/         DecodeTests (fixture JSON), LibraryLogicTests (status/progress/se
 - **Jelajah**: grid cover 2 kolom (iPhone) / 4 kolom (iPad), header tombol "Filter" yang membuka sheet berisi chip/chip dropdown filter lengkap; paging `offset` sampai `has_next=false`.
 - **Cari**: field dengan debounce 300 ms; mode Judul/Author/Artist; sebelum mengetik: riwayat (chips) + Saran (judul dari Populer). Panggil `/manga/list?q=` (atau `author=`/`artist=`).
 - **Detail**: cover, judul, alt title, status, tahun, genre/tema chips, rating/view, sinopsis dengan expand; tombol "Lanjutkan / Mulai baca" (chapter terakhir dibaca atau chapter 1); daftar chapter urut desc dengan baris: nomor, judul, tanggal, ikon unduh/progress/centang; tap = buka reader; swipe/konteks = unduh/hapus.
-- **Reader**: buka `chapter/detail`, susun URL gambar dari `base_url` (atau `base_url_low` kalau setelan hemat) + path + file; mode strip (LazyVStack, tinggi sesuai dims/aspect), paged (ScrollView horizontal paging, satu halaman per layar), spread (dua halaman berdampingan jika orientasi landscape dan lebar ≥ 700 pt; itu otomatis, bisa dimatikan di bar reader → "Spread"). Tap tengah toggle chrome (judul chapter, stepper halaman, tombol prev/next/tutup). Simpan `pageIndex` debounce 0,5 dtk; tandai selesai di ≥95%; pada halaman terakhir tampil kartu "Lanjut chapter berikutnya / Kembali".
+- **Reader**: buka `chapter/detail`, susun URL gambar dari `base_url` (atau `base_url_low` kalau setelan hemat) + path + file; mode default ditentukan dari rasio `dims` halaman pertama (≥ 2,2 → strip, selain itu paged; §6.2). Mode strip (LazyVStack, tinggi sesuai dims/aspect), paged (ScrollView horizontal paging, satu halaman per layar), spread (dua halaman berdampingan jika orientasi landscape dan lebar ≥ 700 pt; otomatis, bisa dimatikan di bar reader → "Spread"). Tap tengah toggle chrome (judul chapter, stepper halaman, tombol prev/next/tutup). Simpan `pageIndex` + `pageOffset` debounce 0,5 dtk; tandai `isCompleted` saat halaman terakhir terlihat (sticky); swipe kiri di halaman terakhir / tombol next ke chapter berikutnya, swipe kanan di halaman pertama ke chapter sebelumnya.
 - **Rak**: segmented Bookmark (filter status + urut), Unduhan (total pemakaian + daftar per seri, hapus), Riwayat (semua chapter tersimpan; hapus).
 - **Pengaturan** (gear di Beranda): Base URL (advanced, default `https://api.shinigami.io/v1`, tombol reset + validasi URL https), Kualitas unduhan (Normal/Hemat), Tema (Sistem/Terang/Gelap), Hapus semua cache gambar, Penyimpanan (ukuran unduhan + cache), Tentang (versi, lisensi MIT).
 
@@ -198,7 +211,7 @@ Arah: **bersih & netral, fokus cover, ala Apple Books**.
 
 ## 11. Testing & verifikasi
 
-- Unit test Swift (XCTest): decode fixture JSON nyata (manga list/detail, chapter list/detail, taxonomy, recommendation) → model; aturan selesai ≥95%; pemilihan chapter "Lanjutkan"; pembentukan URL gambar `base_url + path + data[i]`.
+- Unit test Swift (XCTest): decode fixture JSON nyata (manga list/detail, chapter list/detail, taxonomy, recommendation) → model; aturan selesai (halaman terakhir terlihat, sticky); pemilihan chapter "Lanjutkan"; pembentukan URL gambar `base_url + path + data[i]`; aturan badge `seen`.
 - Fixture disimpan di `Tests/Fixtures/*.json` (diambil dari `samples/` laporan API, tanpa data rahasia).
 - Tidak ada UI test otomatis di v1; verifikasi visual lewat build Codemagic ke iPhone + SideStore (tidak ada Xcode lokal).
 - Build check: `xcodebuild build -scheme KomikBox -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO` di Codemagic; warning dianggap gagal bila Swift 6 concurrency.
@@ -210,7 +223,7 @@ Arah: **bersih & netral, fokus cover, ala Apple Books**.
 |---|---|---|
 | M0 | Scaffold: `project.yml`, `codemagic.yaml`, struktur folder, DTO + APIClient, fixture test, DesignSystem dasar | Build Codemagic hijau, unit test lulus, IPA artifact |
 | M1 | Beranda (Populer/Rekomendasi) + Jelajah (filter lengkap) + Cari + Detail + Reader online (strip/paged/spread) | Bisa baca chapter nyata di perangkat |
-| M2 | Bookmark 4 status, riwayat halaman, Lanjutkan, Update refresh + badge, Rak segmen Bookmark/Riwayat | Lanjut baca setelah app ditutup; chapter selesai ≥95% |
+| M2 | Bookmark 4 status, riwayat halaman, Lanjutkan, Update refresh + badge, Rak segmen Bookmark/Riwayat | Lanjut baca setelah app ditutup; chapter selesai saat halaman terakhir terlihat |
 | M3 | Unduhan chapter manual + kualitas + pengelolaan di Rak + baca dari file lokal | Chapter terunduh terbaca saat airplane mode |
 | M4 | Pengaturan lengkap, onboarding, offline banner/snapshot, tema, polish aksesibilitas | UAT beres; IPA final |
 | M5 | Rilis: tag GitHub, build Codemagic, SideStore | IPA terpasang & refresh jalan |
