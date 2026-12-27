@@ -59,7 +59,9 @@ actor APIClient {
             .response
 
         if let afError = response.error {
-            if afError.isCanceled { throw CancellationError() }
+            if let urlError = afError.underlyingError as? URLError, urlError.code == .cancelled {
+                throw CancellationError()
+            }
             throw APIError.network
         }
         if let status = response.response?.statusCode, !(200..<300).contains(status) {
