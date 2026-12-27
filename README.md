@@ -1,28 +1,42 @@
 # Komik Box
 
-Pembaca komik native iOS (SwiftUI, iOS 17+) — katalog, reader strip webtoon,
-bookmark + riwayat baca lokal (SwiftData). Tanpa login, tanpa App Store.
+Pembaca komik native iOS (SwiftUI, iOS 17+) — katalog, reader strip webtoon/per halaman,
+bookmark + riwayat baca lokal (SwiftData), unduhan chapter. Tanpa login, tanpa App Store.
 Build: Codemagic (unsigned IPA) → SideStore (signed on-device dengan Apple ID gratis).
 
-Status: **perencanaan** — design doc di [`docs/superpowers/specs/2026-12-28-komikbox-design.md`](docs/superpowers/specs/2026-12-28-komikbox-design.md).
+Status: **M0–M10 terimplementasi**, menunggu build & UAT di perangkat.
+Design doc: [`docs/superpowers/specs/2026-12-28-komikbox-design.md`](docs/superpowers/specs/2026-12-28-komikbox-design.md)
+Planning: [`docs/superpowers/plans/2026-12-28-komikbox-implementation.md`](docs/superpowers/plans/2026-12-28-komikbox-implementation.md)
+
+## Fitur
+
+- 4 tab: Beranda (Lanjutkan, Update, Rekomendasi, Populer + Rank Harian/Mingguan/Semua waktu), Jelajah (filter lengkap), Cari (judul/author/artist), Rak (Bookmark 4 status, Unduhan, Riwayat).
+- Detail seri: statistik, genre/tema, Komik Serupa, daftar chapter + unduh per chapter.
+- Reader 3 mode (Gulir, Per halaman, Dua halaman), auto-scroll 4 level, lanjut otomatis (Infinity Chapter, jeda Instan/3/5 dtk), fallback alasan gambar gagal + auto-retry saat koneksi kembali.
+- Pengaturan: Baca, Unduhan, Tampilan, Sumber (base URL), Penyimpanan (cache), Tentang.
+- Offline: baca chapter terunduh, snapshot beranda, banner offline.
 
 ## Prinsip
 
-- **Lokal-first**: bookmark, status baca (sedang dibaca / baca nanti / selesai / berhenti),
-  dan riwayat halaman disimpan di perangkat (SwiftData). Tidak butuh akun.
+- **Lokal-first**: bookmark, status baca, riwayat halaman disimpan di perangkat (SwiftData). Tidak butuh akun.
 - **Sumber data publik**: API katalog/reader bersifat publik; tidak ada endpoint privat yang dipanggil.
 - **Satu arah data**: UI → store → API; tidak ada cache global yang menyembunyikan error.
 
 ## Arsitektur singkat
 
-- SwiftUI + SwiftData, target iOS 17+.
-- `KomikBox` app target; modul sumber di `Sources/` (App, Features, Core, Data).
+- SwiftUI + SwiftData, iOS 17+, Swift 5 language mode.
+- Dependency: Kingfisher (gambar/cache) dan Alamofire (HTTP), SwiftPM.
 - Proyek di-generate dengan XcodeGen (`project.yml`) di CI — tidak ada `.xcodeproj` yang di-commit.
 - Build unsigned: Codemagic macOS M2 → artifact `KomikBox-unsigned.ipa` → SideStore.
 
-## Build
+## Build & pasang
 
-Lihat `codemagic.yaml` (ditambahkan saat masuk tahap build).
+1. Codemagic → Add application → repo ini → project type **iOS** → workflow `ios-unsigned`.
+2. Build bisa dimulai manual (Start new build, branch `main`) atau otomatis lewat tag `v*`.
+3. Unduh artifact `KomikBox-unsigned.ipa`.
+4. SideStore → My Apps → + → pilih IPA → sign dengan Apple ID gratis (berlaku 7 hari, refresh via LocalDevVPN / Refresh All).
+
+Detail: [`docs/RELEASE.md`](docs/RELEASE.md).
 
 ## Lisensi
 

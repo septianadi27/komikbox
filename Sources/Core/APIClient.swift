@@ -92,8 +92,9 @@ actor APIClient {
         try await envelope("manga/list", query: query)
     }
 
-    func top(limit: Int = 12, cursor: String? = nil) async throws -> APIEnvelope<[MangaCard]> {
+    func top(limit: Int = 12, filter: String? = nil, cursor: String? = nil) async throws -> APIEnvelope<[MangaCard]> {
         var query: [String: String] = ["limit": "\(limit)"]
+        if let filter, !filter.isEmpty { query["filter"] = filter }
         if let cursor, !cursor.isEmpty { query["cursor"] = cursor }
         return try await envelope("manga/top", query: query)
     }

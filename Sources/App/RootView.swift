@@ -1,27 +1,53 @@
 import SwiftUI
 
 struct RootView: View {
+    @Environment(AppSettings.self) private var settings
+    @Environment(LibraryStore.self) private var store
+    @Environment(DownloadManager.self) private var downloads
+
+    @State private var selection = 0
+    @State private var showOnboarding = false
+    @State private var badge = 0
+
     var body: some View {
-        TabView {
-            placeholder("Beranda")
-                .tabItem { Label(Strings.Tab.home, systemImage: "house") }
-            placeholder("Jelajah")
-                .tabItem { Label(Strings.Tab.browse, systemImage: "square.grid.2x2") }
-            placeholder("Cari")
-                .tabItem { Label(Strings.Tab.search, systemImage: "magnifyingglass") }
-            placeholder("Rak")
-                .tabItem { Label(Strings.Tab.library, systemImage: "books.vertical") }
+        Group {
+            if showOnboarding {
+                OnboardingView {
+                    settings.hasOnboarded = true
+                    withAnimation {
+                        showOnboarding = false
+                    }
+                }
+            } else {
+                TabView(selection: $selection) {
+                    HomeView()
+                        .tabItem { Label(Strings.Tab.home, systemImage: "house") }
+                        .tag(0)
+                    BrowseView()
+                        .tabItem { Label(Strings.Tab.browse, systemImage: "square.grid.2x2") }
+                        .tag(1)
+                    SearchView()
+                        .tabItem { Label(Strings.Tab.search, systemImage: "magnifyingglass") }
+                        .tag(2)
+                    LibraryView()
+                        .tabItem { Label(Strings.Tab.library, systemImage: "books.vertical") }
+                        .badge(badge)
+                        .tag(3)
+                }
+            }
+        }
+        .preferredColorScheme(settings.themeMode.colorScheme)
+        .onAppear {
+            showOnboarding = !settings.hasOnboarded
+            downloads.configure(baseURL: settings.apiBaseURL)
+            badge = store.badgeCount()
+        }
+        .onChange(of: selection) { _, _ in
+            badge = store.badgeCount()
+        }
+        .task {
+            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            badge = store.badgeCount()
         }
     }
-
-    private func placeholder(_ title: String) -> some View {
-        NavigationStack {
-            Text(title)
-                .navigationTitle(title)
-        }
-    }
-}
-
-#Preview {
-    RootView()
 }

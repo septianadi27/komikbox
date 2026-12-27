@@ -1,0 +1,73 @@
+import SwiftUI
+
+struct BrowseView: View {
+    @Environment(AppSettings.self) private var settings
+    @State private var vm = BrowseViewModel()
+    @State private var showFilter = false
+
+    var body: some View {
+        NavigationStack {
+            GeometryReader { geo in
+                ScrollView {
+                    LazyVGrid(columns: Layout.gridColumns(for: geo.size.width - 32), spacing: Spacing.l) {
+                        ForEach(vm.items) { card in
+                            NavigationLink {
+                                SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
+                            } label: {
+                                CoverCard(title: card.title, coverURL: card.coverURL, subtitle: card.latestChapterNumber.map { "Ch. \($0)" })
+                            }
+                            .buttonStyle(.plain)
+                            .onAppear {
+                                if card.mangaID == vm.items.last?.mangaID {
+                                    Task { await vm.loadMore() }
+                                }
+                            }
+                        }
+                    }
+                    .padding(Spacing.l)
+
+                    if vm.isLoading {
+                        ProgressView().padding(Spacing.l)
+                    }
+
+                    if let message = vm.errorMessage, vm.items.isEmpty {
+                        MessageView(
+                            icon: "wifi.exclamationmark",
+                            title: "Gagal memuat katalog",
+                            message: message,
+                            retry: { Task { await vm.reload() } }
+                        )
+                    }
+
+                    if vm.isLoadingMore {
+                        ProgressView().padding(.bottom, Spacing.l)
+                    }
+                }
+            }
+            .navigationTitle("Jelajah")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showFilter = true
+                    } label: {
+                        Label("Filter", systemImage: "line.3.horizontal.decrease.circle")
+                    }
+                    .accessibilityLabel("Filter")
+                }
+            }
+            .sheet(isPresented: $showFilter) {
+                FilterSheet(query: vm.query, taxonomies: vm.taxonomies) { newQuery in
+                    vm.query = newQuery
+                    Task { await vm.reload() }
+                }
+            }
+            .task {
+                vm.configure(baseURL: settings.apiBaseURL)
+                await vm.loadTaxonomies()
+                if vm.items.isEmpty {
+                    await vm.reload()
+                }
+            }
+        }
+    }
+}

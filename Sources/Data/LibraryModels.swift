@@ -1,0 +1,167 @@
+import Foundation
+import SwiftData
+
+@Model
+final class Bookmark {
+    @Attribute(.unique) var mangaID: String
+    var title: String
+    var coverURL: String?
+    var readingStatusRaw: String
+    var latestChapterNumber: Int?
+    var seenLatestChapterNumber: Int?
+    var addedAt: Date
+    var updatedAt: Date
+
+    init(
+        mangaID: String,
+        title: String,
+        coverURL: String?,
+        readingStatus: ReadingStatus,
+        latestChapterNumber: Int?,
+        seenLatestChapterNumber: Int?,
+        addedAt: Date = Date(),
+        updatedAt: Date = Date()
+    ) {
+        self.mangaID = mangaID
+        self.title = title
+        self.coverURL = coverURL
+        self.readingStatusRaw = readingStatus.rawValue
+        self.latestChapterNumber = latestChapterNumber
+        self.seenLatestChapterNumber = seenLatestChapterNumber
+        self.addedAt = addedAt
+        self.updatedAt = updatedAt
+    }
+
+    var readingStatus: ReadingStatus {
+        get { ReadingStatus(rawValue: readingStatusRaw) ?? .reading }
+        set { readingStatusRaw = newValue.rawValue }
+    }
+
+    var hasUpdate: Bool {
+        guard let latest = latestChapterNumber, let seen = seenLatestChapterNumber else {
+            return false
+        }
+        return latest > seen
+    }
+}
+
+@Model
+final class ChapterProgress {
+    @Attribute(.unique) var chapterID: String
+    var mangaID: String
+    var mangaTitle: String
+    var coverURL: String?
+    var chapterNumber: Int
+    var pageIndex: Int
+    var pageOffset: Double
+    var pageCount: Int
+    var isCompleted: Bool
+    var nextChapterID: String?
+    var updatedAt: Date
+
+    init(
+        chapterID: String,
+        mangaID: String,
+        mangaTitle: String,
+        coverURL: String?,
+        chapterNumber: Int,
+        pageIndex: Int,
+        pageOffset: Double,
+        pageCount: Int,
+        isCompleted: Bool,
+        nextChapterID: String?,
+        updatedAt: Date = Date()
+    ) {
+        self.chapterID = chapterID
+        self.mangaID = mangaID
+        self.mangaTitle = mangaTitle
+        self.coverURL = coverURL
+        self.chapterNumber = chapterNumber
+        self.pageIndex = pageIndex
+        self.pageOffset = pageOffset
+        self.pageCount = pageCount
+        self.isCompleted = isCompleted
+        self.nextChapterID = nextChapterID
+        self.updatedAt = updatedAt
+    }
+}
+
+@Model
+final class DownloadedChapter {
+    @Attribute(.unique) var chapterID: String
+    var mangaID: String
+    var mangaTitle: String
+    var chapterNumber: Int
+    var qualityRaw: String
+    var pageCount: Int
+    var byteSize: Int64
+    var localPath: String
+    var stateRaw: String
+    var siblingChapterNumbers: [Int]
+    var orderedChapterIDs: [String]
+    var downloadedAt: Date
+
+    init(
+        chapterID: String,
+        mangaID: String,
+        mangaTitle: String,
+        chapterNumber: Int,
+        quality: DownloadQuality,
+        pageCount: Int = 0,
+        byteSize: Int64 = 0,
+        localPath: String = "",
+        state: DownloadState = .queued,
+        siblingChapterNumbers: [Int] = [],
+        orderedChapterIDs: [String] = [],
+        downloadedAt: Date = Date()
+    ) {
+        self.chapterID = chapterID
+        self.mangaID = mangaID
+        self.mangaTitle = mangaTitle
+        self.chapterNumber = chapterNumber
+        self.qualityRaw = quality.rawValue
+        self.pageCount = pageCount
+        self.byteSize = byteSize
+        self.localPath = localPath
+        self.stateRaw = state.rawValue
+        self.siblingChapterNumbers = siblingChapterNumbers
+        self.orderedChapterIDs = orderedChapterIDs
+        self.downloadedAt = downloadedAt
+    }
+
+    var state: DownloadState {
+        get { DownloadState(rawValue: stateRaw) ?? .queued }
+        set { stateRaw = newValue.rawValue }
+    }
+}
+
+enum DownloadState: String {
+    case queued
+    case downloading
+    case done
+    case failed
+}
+
+@Model
+final class SearchHistory {
+    var query: String
+    var at: Date
+
+    init(query: String, at: Date = Date()) {
+        self.query = query
+        self.at = at
+    }
+}
+
+@Model
+final class MangaSnapshot {
+    @Attribute(.unique) var key: String
+    var json: Data
+    var fetchedAt: Date
+
+    init(key: String, json: Data, fetchedAt: Date = Date()) {
+        self.key = key
+        self.json = json
+        self.fetchedAt = fetchedAt
+    }
+}

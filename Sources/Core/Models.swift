@@ -25,7 +25,7 @@ struct Meta: Decodable {
 
 // MARK: - Taxonomy
 
-struct TaxonomyRef: Decodable, Hashable {
+struct TaxonomyRef: Codable, Hashable {
     let taxonomyID: Int?
     let slug: String?
     let name: String?
@@ -37,7 +37,7 @@ struct TaxonomyRef: Decodable, Hashable {
     }
 }
 
-struct TaxonomyItem: Decodable, Hashable, Identifiable {
+struct TaxonomyItem: Codable, Hashable, Identifiable {
     var id: String { slug ?? "\(taxonomyID ?? 0)-\(name ?? "")" }
     let taxonomyID: Int?
     let slug: String?
@@ -54,7 +54,7 @@ struct TaxonomyItem: Decodable, Hashable, Identifiable {
 
 // MARK: - Manga
 
-struct MangaCard: Decodable, Hashable, Identifiable {
+struct MangaCard: Codable, Hashable, Identifiable {
     var id: String { mangaID }
 
     let mangaID: String
@@ -100,7 +100,7 @@ struct MangaCard: Decodable, Hashable, Identifiable {
     }
 }
 
-struct MangaDetail: Decodable, Hashable {
+struct MangaDetail: Codable, Hashable {
     let id: Int?
     let mangaID: String
     let title: String
@@ -160,7 +160,7 @@ struct MangaDetail: Decodable, Hashable {
 
 // MARK: - Chapters
 
-struct ChapterSummary: Decodable, Hashable, Identifiable {
+struct ChapterSummary: Codable, Hashable, Identifiable {
     var id: String { chapterID }
 
     let chapterID: String
@@ -182,13 +182,13 @@ struct ChapterSummary: Decodable, Hashable, Identifiable {
     }
 }
 
-struct ChapterContent: Decodable, Hashable {
+struct ChapterContent: Codable, Hashable {
     let path: String?
     let data: [String]?
     let dims: [[Int]]?
 }
 
-struct ChapterDetail: Decodable, Hashable {
+struct ChapterDetail: Codable, Hashable {
     let chapterID: String
     let mangaID: String
     let chapterNumber: Int
@@ -234,7 +234,7 @@ struct ChapterDetail: Decodable, Hashable {
 
 // MARK: - Recommendations
 
-struct RecommendationList: Decodable, Hashable, Identifiable {
+struct RecommendationList: Codable, Hashable, Identifiable {
     var id: String { slug }
     let slug: String
     let name: String?
@@ -249,7 +249,7 @@ struct RecommendationList: Decodable, Hashable, Identifiable {
     }
 }
 
-struct RecommendationListDetail: Decodable, Hashable {
+struct RecommendationListDetail: Codable, Hashable {
     let list: RecommendationList?
     let mangas: [MangaCard]?
 }

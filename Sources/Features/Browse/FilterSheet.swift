@@ -1,0 +1,129 @@
+import SwiftUI
+
+struct FilterSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var draft: BrowseQuery
+    let taxonomies: [String: [TaxonomyItem]]
+    let onApply: (BrowseQuery) -> Void
+
+    init(query: BrowseQuery, taxonomies: [String: [TaxonomyItem]], onApply: @escaping (BrowseQuery) -> Void) {
+        _draft = State(initialValue: query)
+        self.taxonomies = taxonomies
+        self.onApply = onApply
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Urutan & format") {
+                    Picker("Urutan", selection: $draft.sort) {
+                        Text("Update terbaru").tag("latest")
+                        Text("Seri terbaru").tag("new_manga")
+                        Text("Paling populer").tag("popularity")
+                        Text("Rating tertinggi").tag("rating")
+                        Text("A-Z").tag("title")
+                    }
+                    Picker("Arah", selection: $draft.order) {
+                        Text("Menurun").tag("desc")
+                        Text("Menaik").tag("asc")
+                    }
+                    pickerRow(title: "Format", value: $draft.format, options: ["manhua": "Manhua", "manhwa": "Manhwa", "manga": "Manga"])
+                    pickerRow(title: "Sumber", value: $draft.type, options: ["project": "Project", "mirror": "Mirror"])
+                    pickerRow(title: "Status", value: $draft.status, options: ["ongoing": "Ongoing", "completed": "Tamat", "hiatus": "Hiatus"])
+                }
+
+                Section("Minimal chapter") {
+                    Picker("Minimal chapter", selection: Binding(
+                        get: { draft.minChapters ?? 0 },
+                        set: { draft.minChapters = $0 == 0 ? nil : $0 }
+                    )) {
+                        Text("Semua").tag(0)
+                        Text("10").tag(10)
+                        Text("50").tag(50)
+                        Text("100").tag(100)
+                        Text("200").tag(200)
+                    }
+                    .pickerStyle(.segmented)
+                }
+
+                chipSection(title: "Genre", items: taxonomies["genre"] ?? [], selection: $draft.genres)
+                chipSection(title: "Tema", items: taxonomies["theme"] ?? [], selection: $draft.themes)
+                chipSection(title: "Subformat", items: taxonomies["subformat"] ?? [], selection: $draft.subformats)
+
+                Section("Author / Artist") {
+                    TextField("Author", text: Binding(
+                        get: { draft.author ?? "" },
+                        set: { draft.author = $0.isEmpty ? nil : $0 }
+                    ))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+
+                    TextField("Artist", text: Binding(
+                        get: { draft.artist ?? "" },
+                        set: { draft.artist = $0.isEmpty ? nil : $0 }
+                    ))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                }
+            }
+            .navigationTitle("Filter")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(Strings.Common.reset) {
+                        draft = BrowseQuery()
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(Strings.Common.apply) {
+                        onApply(draft)
+                        dismiss()
+                    }
+                }
+            }
+        }
+    }
+
+    private func pickerRow(title: String, value: Binding<String?>, options: [(key: String, label: String)]) -> some View {
+        Picker(title, selection: Binding(
+            get: { value.wrappedValue ?? "all" },
+            set: { value.wrappedValue = $0 == "all" ? nil : $0 }
+        )) {
+            Text("Semua").tag("all")
+            ForEach(options, id: \.key) { option in
+                Text(option.label).tag(option.key)
+            }
+        }
+    }
+
+    private func pickerRow(title: String, value: Binding<String?>, options: [String: String]) -> some View {
+        let ordered = options.keys.sorted().map { (key: $0, label: options[$0] ?? $0) }
+        return pickerRow(title: title, value: value, options: ordered)
+    }
+
+    private func chipSection(title: String, items: [TaxonomyItem], selection: Binding<[String]>) -> some View {
+        Section(title) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], alignment: .leading, spacing: 8) {
+                ForEach(items) { item in
+                    if let slug = item.slug {
+                        FilterChip(title: item.name ?? slug, isOn: selection.wrappedValue.contains(slug)) {
+                            toggle(slug, in: selection)
+                        }
+                    }
+                }
+            }
+            .padding(.vertical, 4)
+        }
+    }
+
+    private func toggle(_ slug: String, in selection: Binding<[String]>) {
+        var current = selection.wrappedValue
+        if let index = current.firstIndex(of: slug) {
+            current.remove(at: index)
+        } else {
+            current.append(slug)
+        }
+        selection.wrappedValue = current
+    }
+}
