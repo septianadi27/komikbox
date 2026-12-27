@@ -4,7 +4,7 @@ Pembaca komik native iOS (SwiftUI, iOS 17+) — katalog, reader strip webtoon,
 bookmark + riwayat baca lokal (SwiftData). Tanpa login, tanpa App Store.
 Build: Codemagic (unsigned IPA) → SideStore (signed on-device dengan Apple ID gratis).
 
-Status: **perencanaan** (belum ada kode aplikasi).
+Status: **perencanaan** — design doc di [`docs/superpowers/specs/2026-12-28-komikbox-design.md`](docs/superpowers/specs/2026-12-28-komikbox-design.md).
 
 ## Prinsip
 
@@ -26,4 +26,4 @@ Lihat `codemagic.yaml` (ditambahkan saat masuk tahap build).
 
 ## Lisensi
 
-Belum ditentukan.
+MIT — lihat [`LICENSE`](LICENSE).
