@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Target iOS 17.0; Swift language mode 5 (hindari error strict concurrency di CI); bundle ID `id.septianadi27.komikbox`; display name `Komik Box`.
-- Tanpa dependency pihak ketiga (tidak ada package di `project.yml`).
+- Tanpa dependency pihak ketiga kecuali **Kingfisher** (package di `project.yml`).
 - Semua teks UI bahasa Indonesia; kumpulkan di `Sources/Core/Strings.swift`.
 - Tema: `Color(.systemBackground)`/`.secondarySystemBackground`, aksen `Color.accentColor`, ikut `colorScheme` atau override Sistem/Terang/Gelap.
 - API default `https://api.shinigami.io/v1`; CDN `https://cdn.shinigami.gg`; tanpa login (tidak ada header Authorization).
@@ -82,23 +82,22 @@ git push origin main
 - [ ] **Step 6: Verifikasi** — build/test lewat Codemagic (task ini menambah langkah `xcodebuild test -scheme KomikBox -destination 'platform=iOS Simulator,name=iPhone 16'` atau device simulator terbaru yang tersedia; bila simulator tidak ada, skip test dan jalankan `xcodebuild build` saja). Laporkan log build pertama di GitHub/PR.
 - [ ] **Step 7: Commit** `feat: add API models, image URL builder, and decode tests`
 
-### Task 3: DesignSystem + RemoteImage
+### Task 3: DesignSystem + RemoteImage (Kingfisher)
 
 **Files:**
 - Create: `Sources/DesignSystem/Theme.swift`
 - Create: `Sources/DesignSystem/Components.swift`
-- Create: `Sources/Core/ImageLoader.swift`
-- Test: `Tests/KomikBoxTests/ImageLoaderTests.swift`
+- Create: `Sources/Core/ImageCacheSetup.swift`
 
 **Interfaces:**
-- Consumes: —
-- Produces: `enum Spacing { static let s = 8; m = 12; l = 16; xl = 24 }`; `struct CoverCard: View { let title: String; let coverURL: URL?; let subtitle: String? }`; `struct SectionHeader: View { let title: String; let actionTitle: String?; let action: (() -> Void)? }`; `struct FilterChip: View { let title: String; let isOn: Bool; let onTap: () -> Void }`; `struct RemoteImage: View { let url: URL? }`; `final class ImageLoader` dengan `func image(for url: URL) async -> UIImage?` dan cache `NSCache<NSURL, UIImage>` maks 60 gambar.
+- Consumes: `Kingfisher` (package di `project.yml`, `import Kingfisher`)
+- Produces: `enum Spacing { static let s = 8; m = 12; l = 16; xl = 24 }`; `struct CoverCard: View { let title: String; let coverURL: URL?; let subtitle: String? }`; `struct SectionHeader: View { let title: String; let actionTitle: String?; let action: (() -> Void)? }`; `struct FilterChip: View { let title: String; let isOn: Bool; let onTap: () -> Void }`; `struct RemoteImage: View { let url: URL? }`; `enum ImageCacheSetup { static func configure() }`.
 
-- [ ] **Step 1: Test `ImageLoader`** — dua panggilan URL sama hanya memicu satu fetch (pakai hitungan stub/protocol atau cukup cek instance cache sama); URL nil → nil. Jika menambah protocol fetch merepotkan, test cukup untuk `ImageLoader.cached(url:)` + `RemoteImage` tidak diuji unit.
-- [ ] **Step 2: Implement `ImageLoader`** — `URLCache.shared` (50 MB memori / 200 MB disk), `NSCache`, dedup `Task` in-flight dengan dictionary `[URL: Task<UIImage?, Never>]`.
-- [ ] **Step 3: Implement `Theme.swift`** + `Components.swift` — cover 2:3 (`aspectRatio(2/3)`), sudut 14 pt, grid adapter `columns(for width: CGFloat) -> [GridItem]` (2 kolom bila width < 700, 4 kolom selainnya), warna `Color(.systemBackground)`/`.secondarySystemBackground`, tipografi sesuai spec §9.
-- [ ] **Step 4: Verifikasi** — `xcodebuild build` di Codemagic hijau; tidak ada warning concurrency baru.
-- [ ] **Step 5: Commit** `feat: add design system, image loader, and shared components`
+- [ ] **Step 1: Implement `ImageCacheSetup`** — `ImageCache.default.memoryStorage.config.totalCostLimit = 200 * 1024 * 1024` (200 MB), `diskStorage.config.sizeLimit = 1024 * 1024 * 1024` (1 GB), `diskStorage.config.expiration = .days(14)`, `ImageCache.default.diskStorage.config.expiration`; dipanggil sekali di `KomikBoxApp.init()`.
+- [ ] **Step 2: Implement `RemoteImage`** — `KFImage(url)` dengan `.placeholder { ProgressView() }`, `.fade(duration: 0.15)`, `.cacheOriginalImage()`; `url == nil` → placeholder abu-abu; dipakai untuk cover (`aspectRatio(2/3)` ditangani `CoverCard`).
+- [ ] **Step 3: Implement `Theme.swift`** + `Components.swift` — cover 2:3, sudut 14 pt, grid adapter `columns(for width: CGFloat) -> [GridItem]` (2 kolom bila width < 700, 4 kolom selainnya), warna `Color(.systemBackground)`/`.secondarySystemBackground`, tipografi sesuai spec §9.
+- [ ] **Step 4: Verifikasi** — `xcodebuild build` di Codemagic hijau (SPM Kingfisher ter-resolve, tidak ada warning concurrency baru).
+- [ ] **Step 5: Commit** `feat: add design system, Kingfisher image setup, and shared components`
 
 ### Task 4: Beranda
 
@@ -223,7 +222,7 @@ git push origin main
 - Modify: `Sources/Core/APIClient.swift` (snapshot cache `MangaSnapshot` saat sukses/error)
 
 **Interfaces:**
-- Consumes: `AppSettings`, `DownloadManager`, `LibraryStore`, `ImageLoader`
+- Consumes: `AppSettings`, `DownloadManager`, `LibraryStore`, Kingfisher `ImageCache`
 - Produces: `SettingsView` satu halaman 6 section (Baca, Unduhan, Tampilan, Sumber, Penyimpanan, Tentang) sesuai spec §8.2; `OnboardingView` dengan flag `hasOnboarded`.
 
 - [ ] **Step 1: `SettingsView`** — section Baca (mode default, lebar, kecepatan, auto-next + jeda), Unduhan (kualitas, pemakaian, hapus semua), Tampilan (Sistem/Terang/Gelap), Sumber (base URL Form field + validasi https + reset), Penyimpanan (hapus semua cache gambar + ukuran), Tentang (versi dari `CFBundleShortVersionString`, "Lisensi MIT").

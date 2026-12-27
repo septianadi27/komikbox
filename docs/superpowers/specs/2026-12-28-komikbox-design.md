@@ -37,7 +37,7 @@ Komik Box adalah pembaca komik native iOS untuk dipakai sendiri (di-sideload via
 - Build unsigned di Codemagic (macOS M2, kuota 250 menit/bulan) → artifact `.ipa` → sign di SideStore.
 - Server pengembangan Linux tanpa Swift/Xcode: kode tidak bisa dikompilasi lokal; verifikasi lewat build Codemagic.
 - API: `https://api.shinigami.io/v1` + CDN `https://cdn.shinigami.gg`; tanpa CORS/Referer issue; tanpa login.
-- Cepat & hemat: tanpa dependency pihak ketiga bila memungkinkan (URLSession, SwiftData, tidak pakai library image loader).
+- Cepat & hemat: dependency eksternal dibatasi — **hanya Kingfisher** (image loading/cache, SPM) untuk menekan risiko bug gambar karena tidak ada kompilasi lokal; networking tetap URLSession, tanpa Alamofire/SwiftGen.
 
 ## 6. Keputusan (dari sesi brainstorming/grill)
 
@@ -73,7 +73,7 @@ Komik Box adalah pembaca komik native iOS untuk dipakai sendiri (di-sideload via
 ### 6.1 Panggilan teknis (diputuskan builder, bisa dikoreksi)
 
 - Bundle ID `id.septianadi27.komikbox`, display name `Komik Box`.
-- Tidak ada dependency eksternal (tanpa Kingfisher/Alamofire/SwiftGen).
+- Dependency eksternal hanya **Kingfisher 8.17+** (SPM) untuk memuat & cache gambar; tidak ada Alamofire, SwiftGen, atau library lain.
 - URLSession bersama (`URLCache` 50 MB memori + 200 MB disk) + `NSCache` untuk gambar chapter yang sedang dibaca.
 - Pen ulisan riwayat: debounce 0,5 detik per pindah halaman.
 - Refresh update: `GET /manga/detail/{id}` per bookmark, maks 4 paralel, saat app jadi aktif (foreground) bukan saat resume dari background.
@@ -119,7 +119,7 @@ Amplop sukses: `{retcode:0, data, meta{has_next,limit,offset,next_cursor}}`. Err
 ```
 Sources/
   App/         KomikBoxApp, RootView (TabView), Onboarding, AppSettings (baseURL, tema, kualitas)
-  Core/        APIClient (async/await), Endpoint, DTO (Codable), ImageLoader, Formatters, Strings
+  Core/        APIClient (async/await), Endpoint, DTO (Codable), ImageCacheSetup (Kingfisher), Formatters, Strings
   Data/        Bookmark, ChapterHistory, DownloadedChapter, SearchHistory (SwiftData) + LibraryStore
   Features/
     Home/      HomeView + HomeViewModel (Lanjutkan, Update, Rekomendasi, Populer)
@@ -133,7 +133,7 @@ Sources/
 Tests/         DecodeTests (fixture JSON), LibraryLogicTests (status/progress/selesai)
 ```
 
-- Pola: `View` → `@Observable` ViewModel → `APIClient` atau `LibraryStore`. Tidak ada singleton mutable kecuali `APIClient.shared` dan `ImageLoader.shared`.
+- Pola: `View` → `@Observable` ViewModel → `APIClient` atau `LibraryStore`. Tidak ada singleton mutable kecuali `APIClient` actor; cache gambar dikelola Kingfisher (`ImageCache.default`).
 - Satu arah data: tidak ada cache global hasil fetch; ViewModel memegang state dan menampilkan error/atau data.
 - Offline: setiap VM menyimpan snapshot terakhir di memory + `MangaSnapshot` SwiftData untuk Beranda/Jelajah terakhir; saat error jaringan dan ada snapshot, tampilkan snapshot + `OfflineBanner`.
 

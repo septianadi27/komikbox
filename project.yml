@@ -11,6 +11,10 @@ settings:
     CODE_SIGNING_REQUIRED: NO
     CODE_SIGN_IDENTITY: ""
     DEVELOPMENT_TEAM: ""
+packages:
+  Kingfisher:
+    url: https://github.com/onevcat/Kingfisher
+    from: 8.17.0
 targets:
   KomikBox:
     type: application
@@ -18,6 +22,8 @@ targets:
     deploymentTarget: "17.0"
     sources:
       - path: Sources
+    dependencies:
+      - package: Kingfisher
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: id.septianadi27.komikbox
