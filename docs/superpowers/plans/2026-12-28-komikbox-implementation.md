@@ -31,6 +31,8 @@
 3. `pageCount == 0` atau `pageIndex` di luar rentang → reader menampilkan state kosong, tidak crash; progress tidak tersimpan dengan index negatif.
 4. `next_chapter_id` kosong/`null` saat luncur otomatis di akhir chapter → langsung ke header judul seri, bukan loop ke chapter yang sama.
 5. `dims` kosong atau jumlahnya beda dengan `data` → tinggi halaman fallback rasio 2:3 dan lebar layar, tidak ada index out of range.
+6. Gambar gagal karena jaringan/timeout/HTTP 4xx/5xx/decode → placeholder menampilkan alasan yang sesuai (bukan pesan generik) dan tombol "Coba lagi" berfungsi; halaman lain tetap bisa dibaca.
+7. Koneksi putus lalu kembali saat chapter terbuka → semua gambar berstatus gagal otomatis dimuat ulang tanpa aksi user; halaman yang sudah sukses tidak ikut reload.
 
 ---
 
@@ -82,22 +84,37 @@ git push origin main
 - [ ] **Step 6: Verifikasi** — build/test lewat Codemagic (task ini menambah langkah `xcodebuild test -scheme KomikBox -destination 'platform=iOS Simulator,name=iPhone 16'` atau device simulator terbaru yang tersedia; bila simulator tidak ada, skip test dan jalankan `xcodebuild build` saja). Laporkan log build pertama di GitHub/PR.
 - [ ] **Step 7: Commit** `feat: add API models, image URL builder, and decode tests`
 
-### Task 3: DesignSystem + RemoteImage (Kingfisher)
+### Task 3: DesignSystem + RemoteImage (Kingfisher) + kegagalan gambar
 
 **Files:**
 - Create: `Sources/DesignSystem/Theme.swift`
 - Create: `Sources/DesignSystem/Components.swift`
 - Create: `Sources/Core/ImageCacheSetup.swift`
+- Create: `Sources/Core/ImageFailure.swift`
+- Create: `Sources/Core/NetworkMonitor.swift`
+- Test: `Tests/KomikBoxTests/ImageFailureTests.swift`
 
 **Interfaces:**
-- Consumes: `Kingfisher` (package di `project.yml`, `import Kingfisher`)
-- Produces: `enum Spacing { static let s = 8; m = 12; l = 16; xl = 24 }`; `struct CoverCard: View { let title: String; let coverURL: URL?; let subtitle: String? }`; `struct SectionHeader: View { let title: String; let actionTitle: String?; let action: (() -> Void)? }`; `struct FilterChip: View { let title: String; let isOn: Bool; let onTap: () -> Void }`; `struct RemoteImage: View { let url: URL? }`; `enum ImageCacheSetup { static func configure() }`.
+- Consumes: `Kingfisher` (package di `project.yml`, `import Kingfisher`), `Network` (NWPathMonitor)
+- Produces:
+  - `enum Spacing { static let s = 8; m = 12; l = 16; xl = 24 }`
+  - `struct CoverCard: View { let title: String; let coverURL: URL?; let subtitle: String? }`
+  - `struct SectionHeader: View { let title: String; let actionTitle: String?; let action: (() -> Void)? }`
+  - `struct FilterChip: View { let title: String; let isOn: Bool; let onTap: () -> Void }`
+  - `struct RemoteImage: View { let url: URL? }`
+  - `enum ImageCacheSetup { static func configure() }`
+  - `enum ImageFailure: Equatable { case offline, timeout, notFound, server(Int), invalid, unknown; var message: String; static func classify(_ error: Error) -> ImageFailure }`
+  - `enum ImageState: Equatable { case loading, success, failed(ImageFailure) }`
+  - `@Observable final class NetworkMonitor { static let shared: NetworkMonitor; var isConnected: Bool; func start() }` (transisi `false → true` menaikkan `reconnectCount`)
 
-- [ ] **Step 1: Implement `ImageCacheSetup`** — `ImageCache.default.memoryStorage.config.totalCostLimit = 200 * 1024 * 1024` (200 MB), `diskStorage.config.sizeLimit = 1024 * 1024 * 1024` (1 GB), `diskStorage.config.expiration = .days(14)`, `ImageCache.default.diskStorage.config.expiration`; dipanggil sekali di `KomikBoxApp.init()`.
-- [ ] **Step 2: Implement `RemoteImage`** — `KFImage(url)` dengan `.placeholder { ProgressView() }`, `.fade(duration: 0.15)`, `.cacheOriginalImage()`; `url == nil` → placeholder abu-abu; dipakai untuk cover (`aspectRatio(2/3)` ditangani `CoverCard`).
-- [ ] **Step 3: Implement `Theme.swift`** + `Components.swift` — cover 2:3, sudut 14 pt, grid adapter `columns(for width: CGFloat) -> [GridItem]` (2 kolom bila width < 700, 4 kolom selainnya), warna `Color(.systemBackground)`/`.secondarySystemBackground`, tipografi sesuai spec §9.
-- [ ] **Step 4: Verifikasi** — `xcodebuild build` di Codemagic hijau (SPM Kingfisher ter-resolve, tidak ada warning concurrency baru).
-- [ ] **Step 5: Commit** `feat: add design system, Kingfisher image setup, and shared components`
+- [ ] **Step 1: Tulis test `ImageFailure.classify`** — `URLError(.notConnectedToInternet)` → `.offline`; `URLError(.timedOut)` → `.timeout`; error dengan status HTTP 404 → `.notFound`; 503 → `.server(503)`; `URLError(.badURL)` → `.invalid`; error lain → `.unknown`. Pesan: `.offline` "Tidak ada koneksi internet", `.timeout` "Waktu habis — server lambat", `.notFound` "Gambar tidak tersedia di server", `.server(let c)` "Server gambar bermasalah (\(c))", `.invalid` "Alamat gambar tidak valid", `.unknown` "Gambar gagal dimuat".
+- [ ] **Step 2: Implement `ImageFailure` + klasiifikasi** — mapping error Kingfisher (`KingfisherError.responseError(.invalidStatusCode(let code))` → 404 `.notFound`, 500... → `.server(code)`), `URLError` → offline/timeout, `KingfisherError.responseError(.dataRejectedOrResponseFailed)` → `.unknown`, decode gagal → `.invalid`. Test lulus.
+- [ ] **Step 3: Implement `NetworkMonitor`** — `NWPathMonitor(queue: .global(qos: .utility))`; update `isConnected` di `@MainActor`; simpan `private var lastConnected: Bool?`; saat `false → true` naikkan `reconnectCount` (dipakai view untuk auto-retry); `start()` idempoten; dipanggil di `KomikBoxApp.init()`.
+- [ ] **Step 4: Implement `ImageCacheSetup`** — `ImageCache.default.memoryStorage.config.totalCostLimit = 200 * 1024 * 1024` (200 MB), `diskStorage.config.sizeLimit = 1024 * 1024 * 1024` (1 GB), `diskStorage.config.expiration = .days(14)`; dipanggil sekali di `KomikBoxApp.init()`.
+- [ ] **Step 5: Implement `RemoteImage`** — `KFImage(url)` + `.fade(duration: 0.15)` + `.cacheOriginalImage()`; state lokal: sukses → gambar, gagal → placeholder abu-abu + ikon + `failure.message` (kecil) + tap untuk "Coba lagi" (naikkan `attempt`, `.id(attempt)` memaksa reload setelah `ImageCache.default.removeImage(forKey:)`); `url == nil` → `.invalid`; observasi `NetworkMonitor.shared.reconnectCount` → naikkan `attempt` otomatis saat koneksi kembali. `CoverCard` memakai `RemoteImage` dengan `aspectRatio(2/3)` dan sudut 14 pt.
+- [ ] **Step 6: Implement `Theme.swift`** + `Components.swift` — cover 2:3, grid adapter `columns(for width: CGFloat) -> [GridItem]` (2 kolom bila width < 700, 4 kolom selainnya), warna `Color(.systemBackground)`/`.secondarySystemBackground`, tipografi sesuai spec §9.
+- [ ] **Step 7: Verifikasi** — `xcodebuild build` + test di Codemagic hijau (SPM Kingfisher ter-resolve, tidak ada warning concurrency baru).
+- [ ] **Step 8: Commit** `feat: add design system, Kingfisher image setup, network monitor, and image failure reasons`
 
 ### Task 4: Beranda
 
@@ -184,13 +201,14 @@ git push origin main
 
 **Interfaces:**
 - Consumes: `APIClient.chapterDetail(id:)`, `ImageURL.pages(chapter:lowQuality:)`, `LibraryStore.recordProgress/markCompleted`, `AppSettings`
-- Produces: `enum ReaderMode { case scroll, paged, spread }`; `func defaultMode(pages: [PageImage], format: String?, preference: ReaderMode?) -> ReaderMode`; `@Observable ReaderViewModel` dengan `var chapter: ChapterDetail?`, `var pages: [PageImage]`, `func load(chapterID: String) async`, `func onPageVisible(_ index: Int, offset: Double)`, `func nextChapter() async`, `func prevChapter() async`.
+- Produces: `enum ReaderMode { case scroll, paged, spread }`; `func defaultMode(pages: [PageImage], format: String?, preference: ReaderMode?) -> ReaderMode`; `@Observable ReaderViewModel` dengan `var chapter: ChapterDetail?`, `var pages: [PageImage]`, `var pageStates: [URL: ImageState]`, `func load(chapterID: String) async`, `func onPageVisible(_ index: Int, offset: Double)`, `func imageSucceeded(_ url: URL)`, `func imageFailed(_ url: URL, error: Error)`, `func retryFailedImages()`, `func nextChapter() async`, `func prevChapter() async`.
 
-- [ ] **Step 1: Test logika murni** — `defaultMode`: `dims[0]=[800,10000]` → `.scroll`; `[1024,1536]` → `.paged`; format `manhwa`/`manhua` + preference `.auto` → `.scroll`; preference eksplisit selalu menang; `pageIndex` clamp ke `0...(pageCount-1)`; `onPageVisible` terakhir menandai selesai; `nextChapterID()` null saat chapter terakhir.
-- [ ] **Step 2: Implement `ReaderViewModel`** — `load` memanggil `chapterDetail`, `ImageURL.pages` (pakai `downloadQuality` + file lokal bila ada, Task 9), simpan `pageIndex`/`pageOffset` debounce 0,5 dtk ke `LibraryStore`, siapkan chapter sebelum/sesudah (id dari `prev_chapter_id`/`next_chapter_id`).
+- [ ] **Step 1: Test logika murni** — `defaultMode`: `dims[0]=[800,10000]` → `.scroll`; `[1024,1536]` → `.paged`; format `manhwa`/`manhua` + preference `.auto` → `.scroll`; preference eksplisit selalu menang; `pageIndex` clamp ke `0...(pageCount-1)`; `onPageVisible` terakhir menandai selesai; `nextChapterID()` null saat chapter terakhir; `imageFailed(url, URLError(.notConnectedToInternet))` → `pageStates[url] == .failed(.offline)`; `retryFailedImages()` hanya mengembalikan halaman berstatus `.failed` ke `.loading` dan menaikkan `attempt` halaman itu (halaman `.success` tidak berubah).
+- [ ] **Step 2: Implement `ReaderViewModel`** — `load` memanggil `chapterDetail`, `ImageURL.pages` (pakai `downloadQuality` + file lokal bila ada, Task 9), simpan `pageIndex`/`pageOffset` debounce 0,5 dtk ke `LibraryStore`, siapkan chapter sebelum/sesudah (id dari `prev_chapter_id`/`next_chapter_id`); `pageStates` diinisialisasi `.loading`; `imageSucceeded/imageFailed` memakai `ImageFailure.classify`; `retryFailedImages()` menghapus cache Kingfisher untuk URL gagal (`ImageCache.default.removeImage(forKey: url.absoluteString)`) lalu set `.loading`.
 - [ ] **Step 3: Implement `ReaderView`** — mode Gulir: `ScrollView` + `LazyVStack` gambar tinggi sesuai rasio (fallback 2:3); mode Per halaman: `ScrollView(.horizontal).scrollTargetBehavior(.paging)` satu halaman per layar (lebar "Pas layar" = `.fit`, "Lebar" = `.fill` lebar layar); mode Dua halaman: HStack dua halaman saat landscape lebar ≥ 700 pt. Tap tengah toggle chrome (judul chapter, stepper "Hal x/y", prev/next, tutup); swipe kiri di halaman terakhir / next = chapter berikutnya; swipe kanan di halaman pertama = sebelumnya. Auto-scroll: timer 60 Hz sesuai `scrollSpeed` (Lambat 20 pt/dtk, Normal 40, Cepat 80, Kilat 160) memakai `TimelineView`; berhenti di akhir; lanjut otomatis bila `autoNext` → tunggu `autoNextDelay` (Instan 0, 3, 5) → chapter berikutnya; tidak ada chapter berikutnya → buka `SeriesDetailView` (header judul seri).
+- [ ] **Step 3b: Tampilkan fallback gambar per halaman** — tiap halaman memakai `PageImageView(page:state:attempt:onRetry:)`; `.loading` → placeholder berukuran rasio halaman (`dims`, fallback 2:3, min tinggi 240 pt) dengan `ProgressView`; `.success` → gambar; `.failed(failure)` → placeholder yang sama dengan ikon `exclamationmark.triangle`, teks `failure.message` (mis. "Tidak ada koneksi internet"), dan tombol "Coba lagi" (memanggil `retryFailedImages()` atau retry halaman itu). Placeholder tidak mengubah posisi scroll (tinggi sama dengan rasio) dan reader tetap bisa lanjut. Hook `NetworkMonitor.shared.reconnectCount` (`.onChange`) → `vm.retryFailedImages()` otomatis saat koneksi kembali.
 - [ ] **Step 4: Implement `ReaderSettingsSheet`** — MODE BACA (Gulir/Per halaman/Dua halaman), LEBAR HALAMAN (Pas layar/Lebar), KECEPATAN AUTOSCROLL (Lambat/Normal/Cepat/Kilat), LANJUT OTOMATIS (toggle Infinity + jeda Instan/3 dtk/5 dtk), tombol "Daftar Chapter" → sheet daftar chapter (bisa lompat).
-- [ ] **Step 5: Verifikasi** — build CI; di perangkat: baca webtoon (Gulir) dan manga (Per halaman), auto-scroll jalan, chapter terakhir tidak crash, posisi kembali saat dibuka ulang.
+- [ ] **Step 5: Verifikasi** — build CI; di perangkat: baca webtoon (Gulir) dan manga (Per halaman), auto-scroll jalan, chapter terakhir tidak crash, posisi kembali saat dibuka ulang; airplane mode → placeholder menampilkan "Tidak ada koneksi internet"; matikan airplane mode → gambar termuat otomatis tanpa tap.
 - [ ] **Step 6: Commit** `feat: add reader with three modes, autoscroll, and auto-next chapter`
 
 ### Task 9: Unduhan chapter + baca offline

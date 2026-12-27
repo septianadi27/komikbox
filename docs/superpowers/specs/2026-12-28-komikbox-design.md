@@ -69,6 +69,7 @@ Komik Box adalah pembaca komik native iOS untuk dipakai sendiri (di-sideload via
 | 24 | Beranda | Tambah tab Rank Harian/Mingguan/All Time (tanpa hero) |
 | 25 | Detail | Tambah rail Komik Serupa + baris statistik (rating, views, rank) |
 | 26 | Pengaturan | Tetap memuat konfigurasi lama: base URL (Sumber), kualitas unduhan (Unduhan), tema (Tampilan), hapus cache & ukuran (Penyimpanan), versi & lisensi (Tentang) |
+| 27 | Gagal muat gambar | Placeholder + alasan spesifik (offline/timeout/404/5xx/decode) + tombol "Coba lagi"; auto-retry semua gambar gagal saat koneksi kembali (NWPathMonitor) |
 
 ### 6.1 Panggilan teknis (diputuskan builder, bisa dikoreksi)
 
@@ -119,7 +120,7 @@ Amplop sukses: `{retcode:0, data, meta{has_next,limit,offset,next_cursor}}`. Err
 ```
 Sources/
   App/         KomikBoxApp, RootView (TabView), Onboarding, AppSettings (baseURL, tema, kualitas)
-  Core/        APIClient (async/await), Endpoint, DTO (Codable), ImageCacheSetup (Kingfisher), Formatters, Strings
+  Core/        APIClient (async/await), Endpoint, DTO (Codable), ImageCacheSetup (Kingfisher), ImageFailure, NetworkMonitor, Formatters, Strings
   Data/        Bookmark, ChapterHistory, DownloadedChapter, SearchHistory (SwiftData) + LibraryStore
   Features/
     Home/      HomeView + HomeViewModel (Lanjutkan, Update, Rekomendasi, Populer)
@@ -181,7 +182,7 @@ Tests/         DecodeTests (fixture JSON), LibraryLogicTests (status/progress/se
 - **Jelajah**: grid cover 2 kolom (iPhone) / 4 kolom (iPad), header tombol "Filter" yang membuka sheet berisi chip/chip dropdown filter lengkap; paging `offset` sampai `has_next=false`.
 - **Cari**: field dengan debounce 300 ms; mode Judul/Author/Artist; sebelum mengetik: riwayat (chips) + Saran (judul dari Populer). Panggil `/manga/list?q=` (atau `author=`/`artist=`).
 - **Detail**: cover, judul, alt title, status, tahun, genre/tema chips, rating/view, sinopsis dengan expand; tombol "Lanjutkan / Mulai baca" (chapter terakhir dibaca atau chapter 1); daftar chapter urut desc dengan baris: nomor, judul, tanggal, ikon unduh/progress/centang; tap = buka reader; swipe/konteks = unduh/hapus.
-- **Reader**: buka `chapter/detail`, susun URL gambar dari `base_url` (atau `base_url_low` kalau setelan hemat) + path + file; mode default ditentukan dari rasio `dims` halaman pertama (≥ 2,2 → strip, selain itu paged; §6.2). Mode Gulir (LazyVStack), Per halaman (paging horizontal), Dua halaman (spread landscape, bisa dimatikan). Kecepatan auto-scroll: Lambat/Normal/Cepat/Kilat. Posisi ditutup: `pageIndex` + `pageOffset` (debounce 0,5 dtk); auto-scroll juga memperbarui posisi. `isCompleted` saat halaman terakhir terlihat (sticky); lanjut otomatis (default ON, jeda 3 dtk) ke chapter berikutnya; jika tidak ada, langsung ke header judul seri. Swipe kiri di halaman terakhir / next → chapter berikutnya; swipe kanan di halaman pertama → chapter sebelumnya.
+- **Reader**: buka `chapter/detail`, susun URL gambar dari `base_url` (atau `base_url_low` kalau setelan hemat) + path + file; mode default ditentukan dari rasio `dims` halaman pertama (≥ 2,2 → strip, selain itu paged; §6.2). Mode Gulir (LazyVStack), Per halaman (paging horizontal), Dua halaman (spread landscape, bisa dimatikan). Kecepatan auto-scroll: Lambat/Normal/Cepat/Kilat. Posisi ditutup: `pageIndex` + `pageOffset` (debounce 0,5 dtk); auto-scroll juga memperbarui posisi. `isCompleted` saat halaman terakhir terlihat (sticky); lanjut otomatis (default ON, jeda 3 dtk) ke chapter berikutnya; jika tidak ada, langsung ke header judul seri. Swipe kiri di halaman terakhir / next → chapter berikutnya; swipe kanan di halaman pertama → chapter sebelumnya. Tiap halaman punya state `loading/success/failed(ImageFailure)`; saat gagal tampil placeholder beralasan + "Coba lagi"; `NetworkMonitor` memicu `retryFailedImages()` otomatis saat koneksi kembali.
 - **Rak**: segmented Bookmark (filter status + urut), Unduhan (total pemakaian + daftar per seri, hapus), Riwayat (semua chapter tersimpan; hapus).
 - **Pengaturan** (gear di Beranda), satu halaman — **tetap lengkap**:
   - **Baca**: mode (Gulir/Per halaman/Dua halaman + default Gulir untuk format Manhwa/Manhua), lebar (Pas layar/Lebar), kecepatan auto-scroll (Lambat/Normal/Cepat/Kilat), lanjut otomatis (on/off + jeda Instan/3/5 dtk).
@@ -222,7 +223,8 @@ Arah: **bersih & netral, fokus cover, ala Apple Books**.
 - API gagal/timeout (10 dtk): tampilkan snapshot terakhir + banner offline + "Coba lagi".
 - `data: null` pada chapter list → state "Chapter belum tersedia".
 - UUID asal / manga 404 → pesan "Seri tidak ditemukan".
-- Gambar gagal dimuat → placeholder + tombol ulang saat terlihat; jangan buat reader macet.
+- Gambar gagal dimuat (reader & cover) → placeholder seukuran halaman/cover dengan **alasan kegagalan** yang spesifik: "Tidak ada koneksi" (offline), "Waktu habis / server lambat" (timeout), "Gambar tidak tersedia (404)" , "Server gambar bermasalah (5xx)", "Gambar gagal diproses" (decode/invalid URL), plus tombol "Coba lagi". Reader tidak macet (tetap bisa lanjut halaman/chapter).
+- Koneksi kembali (NWPathMonitor `unsatisfied → satisfied`) → otomatis memuat ulang **semua gambar gagal** di chapter yang sedang terbuka (cache entry dihapus dulu + view di-recreate), tanpa menekan "Coba lagi"; status tiap gambar kembali loading → sukses/gagal(new reason).
 - Chapter sangat panjang (956): list chapter pakai `LazyVStack` + pencarian lokal nomor chapter (searchable di dalam sheet daftar chapter) bila > 300 item.
 - Kata "Unduh" saat offline: tombol nonaktif dengan alasan.
 - Menghapus seri dari bookmark tidak menghapus riwayat/unduhan (dikelola terpisah di Rak).
