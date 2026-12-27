@@ -68,6 +68,7 @@ Komik Box adalah pembaca komik native iOS untuk dipakai sendiri (di-sideload via
 | 23 | Format Manhwa/Manhua | Default Gulir, boleh diganti saat membaca |
 | 24 | Beranda | Tambah tab Rank Harian/Mingguan/All Time (tanpa hero) |
 | 25 | Detail | Tambah rail Komik Serupa + baris statistik (rating, views, rank) |
+| 26 | Pengaturan | Tetap memuat konfigurasi lama: base URL (Sumber), kualitas unduhan (Unduhan), tema (Tampilan), hapus cache & ukuran (Penyimpanan), versi & lisensi (Tentang) |
 
 ### 6.1 Panggilan teknis (diputuskan builder, bisa dikoreksi)
 
@@ -96,7 +97,7 @@ Komik Box adalah pembaca komik native iOS untuk dipakai sendiri (di-sideload via
 
 Situs: gelap penuh (`#0a0a0a`, `#141414`, `#2a2a2a`), aksen emas `oklch(76.9% .188 70.08)`, Inter, radius 6–8; 5 tab (Home, Komik, Pustaka, Komunitas, Profil); Beranda = hero + Rekomendasi + Rank Harian/Mingguan/All Time + chip sumber + feed update; `/series` = tombol Filter + input "Cari judul manga..." + sort + baris list; Detail = 4 statistik + tombol Mulai baca/Notif/Bookmark/Beri Rating + rail KOMIK SERUPA + tab Detail/Komentar/Review + daftar chapter berbadge `Baru`; Reader = pill + toolbar prev/next + Auto/Mode/Komentar/Panduan + end-card reaksi; Pengaturan/Baca = MODE BACA (Gulir/Halaman; Manhwa/Manhua hanya Gulir), LEBAR HALAMAN (Pas layar/Lebar), LANJUT OTOMATIS (Infinity + jeda Instan/3/5 dtk) + KECEPATAN AUTOSCROLL (Lambat/Normal/Cepat/Kilat).
 
-Ditempadakan sesuai keputusan Anda: nama tab & tema tetap (Beranda/Jelajah/Cari/Rak; terang-gelap netral) karena lebih alami di iOS; beranda + tab Rank (tanpa hero); detail + rail Komik Serupa & statistik; reader auto-scroll 4 level + lanjut otomatis + akhir chapter + pengaturan baca (3 mode + lebar + kecepatan + infinity/jeda); pengaturan satu halaman 6 item.
+Ditempadakan sesuai keputusan Anda: nama tab & tema tetap (Beranda/Jelajah/Cari/Rak; terang-gelap netral) karena lebih alami di iOS; beranda + tab Rank (tanpa hero); detail + rail Komik Serupa & statistik; reader auto-scroll 4 level + lanjut otomatis + akhir chapter + pengaturan baca (3 mode + lebar + kecepatan + infinity/jeda); pengaturan satu halaman 6 item yang tetap memuat base URL, kualitas unduhan, tema, cache, dan tentang.
 
 ## 7. Ringkasan API yang dipakai
 
@@ -182,7 +183,14 @@ Tests/         DecodeTests (fixture JSON), LibraryLogicTests (status/progress/se
 - **Detail**: cover, judul, alt title, status, tahun, genre/tema chips, rating/view, sinopsis dengan expand; tombol "Lanjutkan / Mulai baca" (chapter terakhir dibaca atau chapter 1); daftar chapter urut desc dengan baris: nomor, judul, tanggal, ikon unduh/progress/centang; tap = buka reader; swipe/konteks = unduh/hapus.
 - **Reader**: buka `chapter/detail`, susun URL gambar dari `base_url` (atau `base_url_low` kalau setelan hemat) + path + file; mode default ditentukan dari rasio `dims` halaman pertama (≥ 2,2 → strip, selain itu paged; §6.2). Mode Gulir (LazyVStack), Per halaman (paging horizontal), Dua halaman (spread landscape, bisa dimatikan). Kecepatan auto-scroll: Lambat/Normal/Cepat/Kilat. Posisi ditutup: `pageIndex` + `pageOffset` (debounce 0,5 dtk); auto-scroll juga memperbarui posisi. `isCompleted` saat halaman terakhir terlihat (sticky); lanjut otomatis (default ON, jeda 3 dtk) ke chapter berikutnya; jika tidak ada, langsung ke header judul seri. Swipe kiri di halaman terakhir / next → chapter berikutnya; swipe kanan di halaman pertama → chapter sebelumnya.
 - **Rak**: segmented Bookmark (filter status + urut), Unduhan (total pemakaian + daftar per seri, hapus), Riwayat (semua chapter tersimpan; hapus).
-- **Pengaturan** (gear di Beranda), satu halaman: Baca (mode: Gulir/Per halaman/Dua halaman + default per format Manhwa/Manhua; lebar: Pas layar/Lebar; kecepatan auto-scroll: Lambat/Normal/Cepat/Kilat; lanjut otomatis: on/off + jeda Instan/3/5 dtk), Unduhan (kualitas Normal/Hemat; pemakaian; hapus per seri/semua), Tampilan (Sistem/Terang/Gelap), Sumber (base URL advanced + reset), Penyimpanan (hapus semua cache gambar + ukuran), Tentang (versi, lisensi MIT).
+- **Pengaturan** (gear di Beranda), satu halaman — **tetap lengkap**:
+  - **Baca**: mode (Gulir/Per halaman/Dua halaman + default Gulir untuk format Manhwa/Manhua), lebar (Pas layar/Lebar), kecepatan auto-scroll (Lambat/Normal/Cepat/Kilat), lanjut otomatis (on/off + jeda Instan/3/5 dtk).
+  - **Unduhan**: kualitas (Normal/Hemat), pemakaian, hapus per seri/semua.
+  - **Tampilan**: Sistem/Terang/Gelap.
+  - **Sumber**: base URL advanced (default `https://api.shinigami.io/v1`, reset, validasi https).
+  - **Penyimpanan**: hapus semua cache gambar + ukuran.
+  - **Tentang**: versi, lisensi MIT.
+
 
 ### 8.3 Unduhan
 
