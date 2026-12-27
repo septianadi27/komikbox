@@ -1,0 +1,49 @@
+# Codemagic: build unsigned IPA for SideStore/AltStore.
+# SideStore signs the unsigned IPA on device with a free Apple ID; no certs here.
+workflows:
+  ios-unsigned:
+    name: Komik Box iOS unsigned IPA
+    max_build_duration: 45
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    triggering:
+      events:
+        - tag
+    scripts:
+      - name: Install XcodeGen and generate project
+        script: |
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate
+      - name: Run unit tests
+        script: |
+          DEVICE="$(xcrun simctl list devices available | grep -m1 -oE 'iPhone [0-9][^()]*' | sed 's/[[:space:]]*$//')"
+          test -n "$DEVICE"
+          echo "Simulator: $DEVICE"
+          xcodebuild test \
+            -project KomikBox.xcodeproj \
+            -scheme KomikBox \
+            -destination "platform=iOS Simulator,name=$DEVICE" \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Build unsigned archive
+        script: |
+          xcodebuild archive \
+            -project KomikBox.xcodeproj \
+            -scheme KomikBox \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$CM_BUILD_DIR/App.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" CODE_SIGN_ENTITLEMENTS="" DEVELOPMENT_TEAM=""
+      - name: Package IPA
+        script: |
+          APP=$(find "$CM_BUILD_DIR/App.xcarchive/Products/Applications" -maxdepth 1 -name "*.app" | head -1)
+          test -n "$APP"
+          rm -rf Payload KomikBox-unsigned.ipa
+          mkdir -p Payload && cp -R "$APP" Payload/
+          rm -rf Payload/*.app/_CodeSignature Payload/*.app/embedded.mobileprovision
+          zip -qry KomikBox-unsigned.ipa Payload
+          ls -lh KomikBox-unsigned.ipa
+    artifacts:
+      - KomikBox-unsigned.ipa
