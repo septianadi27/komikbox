@@ -1,0 +1,21 @@
+# macOS / Xcode
+.DS_Store
+xcuserdata/
+DerivedData/
+build/
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+
+# XcodeGen output (di-generate di CI)
+*.xcodeproj/
+
+# Artefak build
+*.ipa
+*.dSYM.zip
+*.xcarchive
+
+# SwiftPM
+.swiftpm/
+.build/
+Package.resolved.bak
