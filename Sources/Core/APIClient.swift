@@ -1,5 +1,5 @@
 import Foundation
-import SwiftUI
+import Alamofire
 
 enum APIError: Error, LocalizedError {
     case network
@@ -25,16 +25,16 @@ actor APIClient {
     static let defaultBaseURL = "https://api.shinigami.io/v1"
 
     private let baseURL: URL
-    private let session: URLSession
+    private let session: Session
     private let decoder = JSONDecoder()
 
     init(baseURL: URL = URL(string: APIClient.defaultBaseURL)!) {
         self.baseURL = baseURL
-        let config = URLSessionConfiguration.default
-        config.timeoutIntervalForRequest = 15
-        config.timeoutIntervalForResource = 30
-        config.requestCachePolicy = .reloadIgnoringLocalCacheData
-        self.session = URLSession(configuration: config)
+        let configuration = URLSessionConfiguration.af.default
+        configuration.timeoutIntervalForRequest = 15
+        configuration.timeoutIntervalForResource = 30
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        self.session = Session(configuration: configuration)
     }
 
     // MARK: - Core
@@ -53,19 +53,20 @@ actor APIClient {
         }
         guard let url = components.url else { throw APIError.network }
 
-        var request = URLRequest(url: url)
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        let response = await session
+            .request(url, headers: ["Accept": "application/json"])
+            .serializingData()
+            .response
 
-        let data: Data
-        let response: URLResponse
-        do {
-            (data, response) = try await session.data(for: request)
-        } catch {
+        if let afError = response.error {
+            if afError.isCanceled { throw CancellationError() }
             throw APIError.network
         }
-        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-            throw APIError.http(http.statusCode)
+        if let status = response.response?.statusCode, !(200..<300).contains(status) {
+            throw APIError.http(status)
         }
+        guard let data = response.data else { throw APIError.network }
+
         let decoded: APIEnvelope<T>
         do {
             decoded = try decoder.decode(APIEnvelope<T>.self, from: data)

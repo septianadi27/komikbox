@@ -37,7 +37,7 @@ Komik Box adalah pembaca komik native iOS untuk dipakai sendiri (di-sideload via
 - Build unsigned di Codemagic (macOS M2, kuota 250 menit/bulan) → artifact `.ipa` → sign di SideStore.
 - Server pengembangan Linux tanpa Swift/Xcode: kode tidak bisa dikompilasi lokal; verifikasi lewat build Codemagic.
 - API: `https://api.shinigami.io/v1` + CDN `https://cdn.shinigami.gg`; tanpa CORS/Referer issue; tanpa login.
-- Cepat & hemat: dependency eksternal dibatasi — **hanya Kingfisher** (image loading/cache, SPM) untuk menekan risiko bug gambar karena tidak ada kompilasi lokal; networking tetap URLSession, tanpa Alamofire/SwiftGen.
+- Cepat & hemat: dependency eksternal dibatasi — **Kingfisher** (image loading/cache) dan **Alamofire** (HTTP client) via SPM, untuk menekan risiko bug karena tidak ada kompilasi lokal; tanpa SwiftGen.
 
 ## 6. Keputusan (dari sesi brainstorming/grill)
 
@@ -73,7 +73,7 @@ Komik Box adalah pembaca komik native iOS untuk dipakai sendiri (di-sideload via
 ### 6.1 Panggilan teknis (diputuskan builder, bisa dikoreksi)
 
 - Bundle ID `id.septianadi27.komikbox`, display name `Komik Box`.
-- Dependency eksternal hanya **Kingfisher 8.17+** (SPM) untuk memuat & cache gambar; tidak ada Alamofire, SwiftGen, atau library lain.
+- Dependency eksternal hanya **Kingfisher 8.17+** (gambar) dan **Alamofire 5.12+** (HTTP), keduanya SPM; tanpa SwiftGen atau library lain.
 - URLSession bersama (`URLCache` 50 MB memori + 200 MB disk) + `NSCache` untuk gambar chapter yang sedang dibaca.
 - Pen ulisan riwayat: debounce 0,5 detik per pindah halaman.
 - Refresh update: `GET /manga/detail/{id}` per bookmark, maks 4 paralel, saat app jadi aktif (foreground) bukan saat resume dari background.

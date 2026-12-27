@@ -4,7 +4,7 @@
 
 **Goal:** Aplikasi iOS native pembaca komik (katalog, reader 3 mode, unduhan, bookmark + riwayat lokal) yang di-build unsigned di Codemagic dan di-sideload lewat SideStore.
 
-**Architecture:** Satu app target SwiftUI + SwiftData, tanpa dependency eksternal. `Sources/Core` memuat DTO + `APIClient` (URLSession async), `Sources/Data` memuat model SwiftData + `LibraryStore` + `DownloadManager`, `Sources/Features` berisi layar per fitur dengan `@Observable` ViewModel, `Sources/DesignSystem` berisi token & komponen. Proyek di-generate XcodeGen (`project.yml`), tidak ada `.xcodeproj` di repo.
+**Architecture:** Satu app target SwiftUI + SwiftData, dependency hanya Kingfisher (gambar) dan Alamofire (HTTP). `Sources/Core` memuat DTO + `APIClient` (Alamofire `Session` async), `Sources/Data` memuat model SwiftData + `LibraryStore` + `DownloadManager`, `Sources/Features` berisi layar per fitur dengan `@Observable` ViewModel, `Sources/DesignSystem` berisi token & komponen. Proyek di-generate XcodeGen (`project.yml`), tidak ada `.xcodeproj` di repo.
 
 **Tech Stack:** Swift 6 / SwiftUI / SwiftData, iOS 17+, XCTest, XcodeGen, Codemagic (macOS M2, unsigned IPA), SideStore.
 
@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Target iOS 17.0; Swift language mode 5 (hindari error strict concurrency di CI); bundle ID `id.septianadi27.komikbox`; display name `Komik Box`.
-- Tanpa dependency pihak ketiga kecuali **Kingfisher** (package di `project.yml`).
+- Dependency pihak ketiga hanya **Kingfisher** dan **Alamofire** (package di `project.yml`).
 - Semua teks UI bahasa Indonesia; kumpulkan di `Sources/Core/Strings.swift`.
 - Tema: `Color(.systemBackground)`/`.secondarySystemBackground`, aksen `Color.accentColor`, ikut `colorScheme` atau override Sistem/Terang/Gelap.
 - API default `https://api.shinigami.io/v1`; CDN `https://cdn.shinigami.gg`; tanpa login (tidak ada header Authorization).
