@@ -2,8 +2,8 @@ import SwiftUI
 
 struct SeriesDetailView: View {
     let mangaID: String
-    var initialTitle: String? = nil
-    var initialCoverURL: String? = nil
+    var title: String? = nil
+    var coverURL: String? = nil
 
     @Environment(AppSettings.self) private var settings
     @Environment(LibraryStore.self) private var store
@@ -40,7 +40,7 @@ struct SeriesDetailView: View {
             }
             .padding(Spacing.l)
         }
-        .navigationTitle(vm.detail?.title ?? initialTitle ?? "Detail")
+        .navigationTitle(vm.detail?.title ?? title ?? "Detail")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable {
             await vm.load(mangaID: mangaID, store: store)
@@ -68,12 +68,12 @@ struct SeriesDetailView: View {
 
     private var header: some View {
         HStack(alignment: .top, spacing: Spacing.l) {
-            RemoteImage(url: vm.detail?.coverURL ?? URL(string: initialCoverURL ?? ""))
+            RemoteImage(url: vm.detail?.coverURL ?? URL(string: coverURL ?? ""))
                 .frame(width: 110, height: 165)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
 
             VStack(alignment: .leading, spacing: Spacing.s) {
-                Text(vm.detail?.title ?? initialTitle ?? "")
+                Text(vm.detail?.title ?? title ?? "")
                     .font(.title3.weight(.semibold))
                     .lineLimit(3)
 
@@ -93,8 +93,8 @@ struct SeriesDetailView: View {
                         ReaderView(
                             chapterID: chapter.chapterID,
                             mangaID: mangaID,
-                            mangaTitle: vm.detail?.title ?? initialTitle ?? "",
-                            coverURL: vm.detail?.coverURL?.absoluteString ?? initialCoverURL
+                            mangaTitle: vm.detail?.title ?? title ?? "",
+                            coverURL: vm.detail?.coverURL?.absoluteString ?? coverURL
                         )
                     } label: {
                         Label(vm.progressByChapter.isEmpty ? "Mulai baca" : "Lanjutkan", systemImage: "book")
@@ -253,8 +253,8 @@ struct SeriesDetailView: View {
                 ReaderView(
                     chapterID: chapter.chapterID,
                     mangaID: mangaID,
-                    mangaTitle: vm.detail?.title ?? initialTitle ?? "",
-                    coverURL: vm.detail?.coverURL?.absoluteString ?? initialCoverURL
+                    mangaTitle: vm.detail?.title ?? title ?? "",
+                    coverURL: vm.detail?.coverURL?.absoluteString ?? coverURL
                 )
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
@@ -311,7 +311,7 @@ struct SeriesDetailView: View {
         let numbers = vm.chapters.map { $0.chapterNumber }
         downloads.enqueue(
             mangaID: mangaID,
-            mangaTitle: vm.detail?.title ?? initialTitle ?? "",
+            mangaTitle: vm.detail?.title ?? title ?? "",
             chapter: chapter,
             siblingNumbers: numbers,
             orderedChapterIDs: ordered
@@ -321,8 +321,8 @@ struct SeriesDetailView: View {
     private func setBookmark(_ status: ReadingStatus) {
         store.upsertBookmark(
             mangaID: mangaID,
-            title: vm.detail?.title ?? initialTitle ?? "",
-            coverURLString: vm.detail?.coverURL?.absoluteString ?? initialCoverURL,
+            title: vm.detail?.title ?? title ?? "",
+            coverURLString: vm.detail?.coverURL?.absoluteString ?? coverURL,
             latestChapterNumber: vm.detail?.latestChapterNumber ?? vm.chapters.first?.chapterNumber,
             status: status
         )
