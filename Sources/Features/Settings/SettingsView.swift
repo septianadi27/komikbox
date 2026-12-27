@@ -9,6 +9,7 @@ struct SettingsView: View {
     @State private var baseURLText: String = ""
     @State private var baseURLMessage: String?
     @State private var cacheCleared = false
+    @State private var cacheSize: UInt = 0
 
     private var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
@@ -95,12 +96,13 @@ struct SettingsView: View {
                     HStack {
                         Text("Cache gambar")
                         Spacer()
-                        Text(Formatters.bytes(Int64(ImageCache.default.diskStorageSize)))
+                        Text(Formatters.bytes(Int64(cacheSize)))
                             .foregroundStyle(.secondary)
                     }
                     Button {
                         ImageCache.default.clearMemoryCache()
-                        ImageCache.default.clearDiskCache()
+                        ImageCache.default.clearDiskCache(completion: nil)
+                        cacheSize = 0
                         cacheCleared = true
                     } label: {
                         Label(cacheCleared ? "Cache dihapus" : "Hapus semua cache gambar", systemImage: "photo.on.rectangle.angled")
@@ -134,6 +136,9 @@ struct SettingsView: View {
             }
             .onAppear {
                 baseURLText = settings.baseURLString
+            }
+            .task {
+                cacheSize = (try? await ImageCache.default.diskStorageSize) ?? 0
             }
         }
     }
