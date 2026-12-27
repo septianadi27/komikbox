@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import Observation
 
 enum BookmarkSort: String, CaseIterable, Identifiable {
     case latestRelease
@@ -30,9 +31,10 @@ struct ContinueItem: Identifiable, Equatable {
     let pageCount: Int
 }
 
+@Observable
 @MainActor
 final class LibraryStore {
-    let context: ModelContext
+    @ObservationIgnored let context: ModelContext
 
     init(context: ModelContext) {
         self.context = context
