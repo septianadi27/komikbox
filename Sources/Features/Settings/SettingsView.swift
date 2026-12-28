@@ -1,4 +1,5 @@
 import SwiftUI
+import PhosphorSwift
 import Kingfisher
 
 struct SettingsView: View {
@@ -62,7 +63,7 @@ struct SettingsView: View {
                     Button(role: .destructive) {
                         downloads.deleteAll()
                     } label: {
-                        Label("Hapus semua unduhan", systemImage: "trash")
+                        IconLabel(title: "Hapus semua unduhan", icon: Ph.trash)
                     }
                 }
 
@@ -105,7 +106,7 @@ struct SettingsView: View {
                         cacheSize = 0
                         cacheCleared = true
                     } label: {
-                        Label(cacheCleared ? "Cache dihapus" : "Hapus semua cache gambar", systemImage: "photo.on.rectangle.angled")
+                        Label { Text(cacheCleared ? "Cache dihapus" : "Hapus semua cache gambar") } icon: { PIcon(icon: Ph.broom, size: 16) }
                     }
                 }
 

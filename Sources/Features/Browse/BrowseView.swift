@@ -1,4 +1,5 @@
 import SwiftUI
+import PhosphorSwift
 
 struct BrowseView: View {
     @Environment(AppSettings.self) private var settings
@@ -40,7 +41,7 @@ struct BrowseView: View {
 
                     if let message = vm.errorMessage, vm.items.isEmpty {
                         MessageView(
-                            icon: "wifi.exclamationmark",
+                            icon: Ph.cloudSlash,
                             title: "Gagal memuat katalog",
                             message: message,
                             retry: { Task { await vm.reload() } }
@@ -69,7 +70,7 @@ struct BrowseView: View {
                             }
                         }
                     } label: {
-                        Image(systemName: "arrow.up.arrow.down")
+                        PIcon(icon: Ph.arrowsDownUp)
                     }
                     .accessibilityLabel("Urutan")
                 }
@@ -77,7 +78,7 @@ struct BrowseView: View {
                     Button {
                         showFilter = true
                     } label: {
-                        Label("Filter", systemImage: "line.3.horizontal.decrease.circle")
+                        Label { Text("Filter") } icon: { PIcon(icon: Ph.funnelSimple, size: 18) }
                     }
                     .accessibilityLabel("Filter")
                 }

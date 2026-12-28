@@ -1,4 +1,5 @@
 import SwiftUI
+import PhosphorSwift
 
 struct ReaderSettingsSheet: View {
     var format: String? = nil
@@ -25,7 +26,7 @@ struct ReaderSettingsSheet: View {
                     .pickerStyle(.segmented)
                     .disabled(isLockedToScroll)
                     if isLockedToScroll {
-                        Label("Komik format Manhwa/Manhua hanya bisa dibaca mode Gulir.", systemImage: "lock.fill")
+                        Label { Text("Komik format Manhwa/Manhua hanya bisa dibaca mode Gulir.") } icon: { PIcon(icon: Ph.lockSimple, size: 14) }
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     } else {
@@ -102,8 +103,7 @@ struct ReaderChapterListSheet: View {
                             .font(.subheadline.weight(chapter.chapterID == currentChapterID ? .bold : .regular))
                         Spacer()
                         if chapter.chapterID == currentChapterID {
-                            Image(systemName: "checkmark")
-                                .foregroundStyle(.secondary)
+                            PIcon(icon: Ph.check, weight: .bold, color: AppColor.textSecondary, size: 16)
                         }
                     }
                 }
@@ -119,7 +119,7 @@ struct ReaderChapterListSheet: View {
             .overlay {
                 if isLoading { ProgressView() }
                 if let errorMessage, chapters.isEmpty {
-                    MessageView(icon: "exclamationmark.triangle", title: "Gagal memuat daftar", message: errorMessage)
+                    MessageView(icon: Ph.warning, title: "Gagal memuat daftar", message: errorMessage)
                 }
             }
             .task {

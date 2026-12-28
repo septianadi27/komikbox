@@ -1,4 +1,5 @@
 import SwiftUI
+import PhosphorSwift
 
 struct OnboardingView: View {
     let onDone: () -> Void
@@ -6,9 +7,7 @@ struct OnboardingView: View {
     var body: some View {
         VStack(spacing: Spacing.xl) {
             Spacer()
-            Image(systemName: "books.vertical.fill")
-                .font(.system(size: 56))
-                .foregroundStyle(.tint)
+            PIcon(icon: Ph.bookOpenText, weight: .duotone, color: AppColor.accent, size: 64)
             Text(Strings.appName)
                 .font(.largeTitle.bold())
             Text("Baca komik tanpa akun, simpan di perangkatmu.")
@@ -17,9 +16,9 @@ struct OnboardingView: View {
                 .multilineTextAlignment(.center)
 
             VStack(alignment: .leading, spacing: Spacing.m) {
-                point("globe", "Katalog publik dari sumber komik, tanpa login.")
-                point("arrow.down.circle", "Unduh chapter untuk dibaca offline.")
-                point("bookmark", "Bookmark, riwayat, dan posisi baca tersimpan lokal.")
+                point(Ph.globeHemisphereWest, "Katalog publik dari sumber komik, tanpa login.")
+                point(Ph.downloadSimple, "Unduh chapter untuk dibaca offline.")
+                point(Ph.bookmarkSimple, "Bookmark, riwayat, dan posisi baca tersimpan lokal.")
             }
             .padding(.horizontal, Spacing.l)
 
@@ -37,11 +36,10 @@ struct OnboardingView: View {
         }
     }
 
-    private func point(_ icon: String, _ text: String) -> some View {
+    private func point(_ icon: Ph, _ text: String) -> some View {
         HStack(alignment: .top, spacing: Spacing.m) {
-            Image(systemName: icon)
+            PIcon(icon: icon, weight: .duotone, color: AppColor.accent, size: 22)
                 .frame(width: 28)
-                .foregroundStyle(.tint)
             Text(text)
                 .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)

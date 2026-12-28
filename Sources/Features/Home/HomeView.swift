@@ -1,4 +1,5 @@
 import SwiftUI
+import PhosphorSwift
 
 struct HomeView: View {
     @Environment(AppSettings.self) private var settings
@@ -20,7 +21,7 @@ struct HomeView: View {
 
                         if let message = vm.errorMessage, vm.recommendations.isEmpty, vm.hero.isEmpty {
                             MessageView(
-                                icon: "wifi.exclamationmark",
+                                icon: Ph.cloudSlash,
                                 title: "Gagal memuat beranda",
                                 message: message,
                                 retry: { Task { await vm.load(store: store) } }
@@ -54,7 +55,7 @@ struct HomeView: View {
                     Button {
                         showSettings = true
                     } label: {
-                        Image(systemName: "gearshape")
+                        PIcon(icon: Ph.gearSix, size: 20)
                     }
                     .accessibilityLabel("Pengaturan")
                 }
@@ -152,9 +153,7 @@ struct HomeView: View {
                                 }
                             }
                             Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.caption)
-                                .foregroundStyle(.tertiary)
+                            PIcon(icon: Ph.caretRight, weight: .bold, color: AppColor.textSecondary, size: 12)
                         }
                     }
                     .buttonStyle(.plain)

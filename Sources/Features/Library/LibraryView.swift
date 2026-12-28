@@ -1,4 +1,5 @@
 import SwiftUI
+import PhosphorSwift
 import SwiftData
 
 struct LibraryView: View {
@@ -95,7 +96,7 @@ struct LibraryView: View {
                 Button(role: .destructive) {
                     store.removeBookmark(mangaID: item.mangaID)
                 } label: {
-                    Label(Strings.Common.delete, systemImage: "trash")
+                    IconLabel(title: Strings.Common.delete, icon: Ph.trash)
                 }
             }
         }
@@ -126,7 +127,7 @@ struct LibraryView: View {
                 Button(role: .destructive) {
                     downloads.deleteAll()
                 } label: {
-                    Label("Hapus semua unduhan", systemImage: "trash")
+                    IconLabel(title: "Hapus semua unduhan", icon: Ph.trash)
                 }
             }
         }
@@ -158,7 +159,7 @@ struct LibraryView: View {
                 Button(role: .destructive) {
                     downloads.delete(chapterID: item.chapterID)
                 } label: {
-                    Label(Strings.Common.delete, systemImage: "trash")
+                    IconLabel(title: Strings.Common.delete, icon: Ph.trash)
                 }
             }
         }
@@ -200,7 +201,7 @@ struct LibraryView: View {
                 Button(role: .destructive) {
                     store.removeProgress(chapterID: item.chapterID)
                 } label: {
-                    Label(Strings.Common.delete, systemImage: "trash")
+                    IconLabel(title: Strings.Common.delete, icon: Ph.trash)
                 }
             }
         }

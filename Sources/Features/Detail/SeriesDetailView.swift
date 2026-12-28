@@ -1,4 +1,5 @@
 import SwiftUI
+import PhosphorSwift
 
 struct SeriesDetailView: View {
     let mangaID: String
@@ -21,7 +22,7 @@ struct SeriesDetailView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(Spacing.xl)
                 } else if let message = vm.errorMessage, vm.detail == nil {
                     MessageView(
-                        icon: "wifi.exclamationmark",
+                        icon: Ph.cloudSlash,
                         title: "Gagal memuat seri",
                         message: message,
                         retry: {
@@ -108,7 +109,7 @@ struct SeriesDetailView: View {
                             format: vm.detail?.taxonomy?["Format"]?.first?.name
                         )
                     } label: {
-                        Label(vm.progressByChapter.isEmpty ? "Mulai baca" : "Lanjutkan", systemImage: "book")
+                        Label { Text(vm.progressByChapter.isEmpty ? "Mulai baca" : "Lanjutkan") } icon: { PIcon(icon: Ph.bookOpen, weight: .bold, size: 16) }
                             .font(.subheadline.weight(.semibold))
                     }
                     .buttonStyle(.borderedProminent)
@@ -117,7 +118,7 @@ struct SeriesDetailView: View {
                 Button {
                     showBookmarkSheet = true
                 } label: {
-                    Label(vm.bookmark.map { $0.readingStatus.label } ?? "Bookmark", systemImage: vm.bookmark == nil ? "bookmark" : "bookmark.fill")
+                    Label { Text(vm.bookmark.map { $0.readingStatus.label } ?? "Bookmark") } icon: { PIcon(icon: Ph.bookmarkSimple, weight: vm.bookmark == nil ? .regular : .fill, size: 16) }
                         .font(.subheadline)
                 }
                 .buttonStyle(.bordered)
@@ -287,8 +288,7 @@ struct SeriesDetailView: View {
         if let item = downloads.record(chapterID: chapter.chapterID) {
             switch item.state {
             case .done:
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
+                PIcon(icon: Ph.checkCircle, weight: .fill, color: .green)
             case .downloading, .queued:
                 ProgressView(value: downloads.progress[chapter.chapterID] ?? 0)
                     .frame(width: 32)
@@ -296,8 +296,7 @@ struct SeriesDetailView: View {
                 Button {
                     download(chapter)
                 } label: {
-                    Image(systemName: "exclamationmark.arrow.circlepath")
-                        .foregroundStyle(.orange)
+                    PIcon(icon: Ph.arrowsClockwise, color: .orange)
                 }
                 .buttonStyle(.plain)
             }
@@ -305,8 +304,7 @@ struct SeriesDetailView: View {
             Button {
                 download(chapter)
             } label: {
-                Image(systemName: "arrow.down.circle")
-                    .foregroundStyle(.secondary)
+                PIcon(icon: Ph.downloadSimple, color: AppColor.textSecondary)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Unduh chapter \(chapter.chapterNumber)")

@@ -1,4 +1,5 @@
 import SwiftUI
+import PhosphorSwift
 import UIKit
 import Combine
 import Kingfisher
@@ -51,13 +52,13 @@ struct ReaderView: View {
                     ProgressView().controlSize(.large)
                 } else if let message = vm.errorMessage {
                     MessageView(
-                        icon: "exclamationmark.triangle",
+                        icon: Ph.warning,
                         title: "Gagal memuat chapter",
                         message: message,
                         retry: { Task { await load(currentChapterID) } }
                     )
                 } else if vm.pages.isEmpty {
-                    MessageView(icon: "photo.on.rectangle", title: "Chapter belum tersedia", message: "Tidak ada halaman untuk chapter ini.")
+                    MessageView(icon: Ph.images, title: "Chapter belum tersedia", message: "Tidak ada halaman untuk chapter ini.")
                 } else {
                     content(geo: geo, mode: mode)
                         .onTapGesture {
@@ -270,7 +271,7 @@ struct ReaderView: View {
         VStack {
             HStack(spacing: Spacing.m) {
                 Button { dismiss() } label: {
-                    Image(systemName: "xmark")
+                    PIcon(icon: Ph.x, weight: .bold, size: 18)
                         .frame(width: 44, height: 44)
                 }
                 .accessibilityLabel("Tutup")
@@ -284,12 +285,12 @@ struct ReaderView: View {
                 }
                 Spacer()
                 Button { showChapters = true } label: {
-                    Image(systemName: "list.bullet")
+                    PIcon(icon: Ph.listDashes, size: 20)
                         .frame(width: 44, height: 44)
                 }
                 .accessibilityLabel("Daftar chapter")
                 Button { showSettings = true } label: {
-                    Image(systemName: "textformat.size")
+                    PIcon(icon: Ph.slidersHorizontal, size: 20)
                         .frame(width: 44, height: 44)
                 }
                 .accessibilityLabel("Pengaturan baca")
@@ -304,7 +305,7 @@ struct ReaderView: View {
                 Button {
                     Task { await goPrev() }
                 } label: {
-                    Image(systemName: "chevron.left")
+                    PIcon(icon: Ph.caretLeft, weight: .bold, size: 20)
                         .frame(width: 44, height: 44)
                 }
                 .disabled(vm.prevChapterID == nil)
@@ -317,8 +318,7 @@ struct ReaderView: View {
                         autoScrollOn.toggle()
                         if autoScrollOn { recomputeAutoOffset() }
                     } label: {
-                        Image(systemName: autoScrollOn ? "pause.circle.fill" : "play.circle.fill")
-                            .font(.title2)
+                        PIcon(icon: autoScrollOn ? Ph.pauseCircle : Ph.playCircle, weight: .fill, size: 26)
                             .frame(width: 44, height: 44)
                     }
                     .accessibilityLabel(autoScrollOn ? "Jeda auto-scroll" : "Mulai auto-scroll")
@@ -333,7 +333,7 @@ struct ReaderView: View {
                 Button {
                     Task { await goNext() }
                 } label: {
-                    Image(systemName: "chevron.right")
+                    PIcon(icon: Ph.caretRight, weight: .bold, size: 20)
                         .frame(width: 44, height: 44)
                 }
                 .disabled(vm.nextChapterID == nil)
@@ -473,9 +473,7 @@ struct PageImageView: View {
         ZStack {
             AppColor.surface.opacity(0.5)
             VStack(spacing: Spacing.s) {
-                Image(systemName: "exclamationmark.triangle")
-                    .font(.title2)
-                    .foregroundStyle(.secondary)
+                PIcon(icon: Ph.warning, weight: .duotone, color: AppColor.textSecondary, size: 24)
                 Text(failure.message)
                     .font(.footnote)
                     .foregroundStyle(.secondary)

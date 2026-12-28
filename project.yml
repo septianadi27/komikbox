@@ -18,6 +18,9 @@ packages:
   Alamofire:
     url: https://github.com/Alamofire/Alamofire
     from: 5.12.0
+  PhosphorSwift:
+    url: https://github.com/phosphor-icons/swift
+    from: 2.1.0
 targets:
   KomikBox:
     type: application
@@ -28,6 +31,7 @@ targets:
     dependencies:
       - package: Kingfisher
       - package: Alamofire
+      - package: PhosphorSwift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: id.septianadi27.komikbox

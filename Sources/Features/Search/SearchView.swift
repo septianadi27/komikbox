@@ -1,4 +1,5 @@
 import SwiftUI
+import PhosphorSwift
 import SwiftData
 
 struct SearchView: View {
@@ -64,7 +65,7 @@ struct SearchView: View {
                             Button(role: .destructive) {
                                 store.removeSearch(item.query)
                             } label: {
-                                Label(Strings.Common.delete, systemImage: "trash")
+                                IconLabel(title: Strings.Common.delete, icon: Ph.trash)
                             }
                         }
                     }
@@ -97,11 +98,11 @@ struct SearchView: View {
         if vm.isSearching {
             ProgressView().frame(maxWidth: .infinity).padding()
         } else if let message = vm.errorMessage {
-            MessageView(icon: "exclamationmark.triangle", title: "Pencarian gagal", message: message) {
+            MessageView(icon: Ph.warning, title: "Pencarian gagal", message: message) {
                 Task { await vm.search(vm.text, store: store) }
             }
         } else if vm.results.isEmpty {
-            MessageView(icon: "magnifyingglass", title: "Tidak ada hasil", message: "Coba kata kunci lain atau ganti mode pencarian.")
+            MessageView(icon: Ph.magnifyingGlass, title: "Tidak ada hasil", message: "Coba kata kunci lain atau ganti mode pencarian.")
         } else {
             LazyVStack(alignment: .leading, spacing: Spacing.l) {
                 ForEach(vm.results) { card in

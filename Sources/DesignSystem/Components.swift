@@ -1,4 +1,5 @@
 import SwiftUI
+import PhosphorSwift
 import Kingfisher
 
 // MARK: - RemoteImage
@@ -55,8 +56,7 @@ struct RemoteImage: View {
 
     private func failureContent(_ failure: ImageFailure) -> some View {
         VStack(spacing: 4) {
-            Image(systemName: "photo")
-                .foregroundStyle(.tertiary)
+            PIcon(icon: Ph.image, weight: .light, color: AppColor.textSecondary, size: 18)
             Text(failure.message)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
@@ -158,16 +158,15 @@ struct FilterChip: View {
 // MARK: - Error / Offline views
 
 struct MessageView: View {
-    let icon: String
+    let icon: Ph
+    var weight: Ph.IconWeight = .duotone
     let title: String
     var message: String? = nil
     var retry: (() -> Void)? = nil
 
     var body: some View {
         VStack(spacing: 10) {
-            Image(systemName: icon)
-                .font(.largeTitle)
-                .foregroundStyle(.secondary)
+            PIcon(icon: icon, weight: weight, color: AppColor.textSecondary, size: 44)
             Text(title)
                 .font(.headline)
                 .multilineTextAlignment(.center)
@@ -190,7 +189,7 @@ struct MessageView: View {
 struct OfflineBanner: View {
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "wifi.slash")
+            PIcon(icon: Ph.wifiSlash, size: 14)
             Text(Strings.Common.offline)
             Spacer()
         }
@@ -325,15 +324,24 @@ struct MangaRow: View {
                             .foregroundStyle(Color.accentColor)
                     }
                 }
-                HStack(spacing: 8) {
+                HStack(spacing: 10) {
                     if let rank = card.rank {
-                        Text("#\(rank)")
+                        HStack(spacing: 2) {
+                            PIcon(icon: Ph.trophy, color: AppColor.textSecondary, size: 11)
+                            Text("#\(rank)")
+                        }
                     }
                     if let views = card.viewCount {
-                        Text(Formatters.compact(views))
+                        HStack(spacing: 2) {
+                            PIcon(icon: Ph.eye, color: AppColor.textSecondary, size: 11)
+                            Text(Formatters.compact(views))
+                        }
                     }
                     if let rate = card.userRate, rate > 0 {
-                        Text(String(format: "%.1f", rate))
+                        HStack(spacing: 2) {
+                            PIcon(icon: Ph.star, color: AppColor.textSecondary, size: 11)
+                            Text(String(format: "%.1f", rate))
+                        }
                     }
                 }
                 .font(.caption2)
