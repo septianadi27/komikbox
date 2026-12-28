@@ -143,7 +143,7 @@ struct SectionHeader: View {
     var action: (() -> Void)? = nil
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
+        HStack(alignment: .center, spacing: 6) {
             if let icon {
                 PIcon(icon: icon, weight: .fill, color: AppColor.accent, size: 15)
             }
