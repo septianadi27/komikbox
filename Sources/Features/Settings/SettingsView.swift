@@ -153,6 +153,8 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Pengaturan")
+            .scrollContentBackground(.hidden)
+            .background { AppBackground() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

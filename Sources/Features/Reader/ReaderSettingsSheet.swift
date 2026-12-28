@@ -57,6 +57,8 @@ struct ReaderSettingsSheet: View {
                 }
             }
             .navigationTitle("Pengaturan baca")
+            .scrollContentBackground(.hidden)
+            .background { AppBackground() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -129,6 +131,8 @@ struct ReaderChapterListSheet: View {
             }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Cari chapter...")
             .navigationTitle("\(chapters.count) chapter")
+            .scrollContentBackground(.hidden)
+            .background { AppBackground() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

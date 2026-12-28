@@ -9,7 +9,9 @@ struct RootView: View {
     @State private var badge = 0
 
     var body: some View {
-        Group {
+        ZStack {
+            AppBackground()
+
             if !settings.hasOnboarded {
                 OnboardingView {
                     settings.hasOnboarded = true
@@ -47,7 +49,6 @@ struct RootView: View {
         }
     }
 }
-
 
 private extension View {
     @ViewBuilder

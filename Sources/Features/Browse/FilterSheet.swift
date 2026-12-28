@@ -91,6 +91,8 @@ struct FilterSheet: View {
                 }
             }
             .navigationTitle("Filter")
+            .scrollContentBackground(.hidden)
+            .background { AppBackground() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

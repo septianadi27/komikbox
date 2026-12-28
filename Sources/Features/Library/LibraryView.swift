@@ -54,6 +54,7 @@ struct LibraryView: View {
                     }
                 }
                 .listStyle(.plain)
+                .scrollContentBackground(.hidden)
             }
             .navigationTitle("Rak")
         }
