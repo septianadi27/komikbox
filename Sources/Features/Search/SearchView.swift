@@ -78,12 +78,12 @@ struct SearchView: View {
         if !vm.suggestions.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 SectionHeader(title: "Saran")
-                LazyVGrid(columns: Layout.gridColumns(for: width), alignment: .leading, spacing: Spacing.l) {
+                LazyVStack(alignment: .leading, spacing: Spacing.l) {
                     ForEach(vm.suggestions) { card in
                         NavigationLink {
                             SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
                         } label: {
-                            CoverCard(title: card.title, coverURL: card.coverURL, subtitle: card.latestChapterNumber.map { "Ch. \($0)" })
+                            MangaRow(card: card, showsDescription: false)
                         }
                         .buttonStyle(.plain)
                     }
@@ -103,12 +103,12 @@ struct SearchView: View {
         } else if vm.results.isEmpty {
             MessageView(icon: "magnifyingglass", title: "Tidak ada hasil", message: "Coba kata kunci lain atau ganti mode pencarian.")
         } else {
-            LazyVGrid(columns: Layout.gridColumns(for: width), alignment: .leading, spacing: Spacing.l) {
+            LazyVStack(alignment: .leading, spacing: Spacing.l) {
                 ForEach(vm.results) { card in
                     NavigationLink {
                         SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
                     } label: {
-                        CoverCard(title: card.title, coverURL: card.coverURL, subtitle: card.latestChapterNumber.map { "Ch. \($0)" })
+                        MangaRow(card: card)
                     }
                     .buttonStyle(.plain)
                 }

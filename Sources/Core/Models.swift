@@ -253,3 +253,24 @@ struct RecommendationListDetail: Codable, Hashable {
     let list: RecommendationList?
     let mangas: [MangaCard]?
 }
+
+extension MangaCard {
+    var formatText: String? {
+        if let name = taxonomy?["Format"]?.first?.name, !name.isEmpty { return name }
+        if let genres = taxonomy?["Genre"], !genres.isEmpty { return nil }
+        return nil
+    }
+
+    var statusText: String? {
+        switch status {
+        case 1: return "Ongoing"
+        case 2: return "Tamat"
+        case 3: return "Hiatus"
+        default: return nil
+        }
+    }
+
+    var typeLabel: String? {
+        formatText ?? statusText
+    }
+}

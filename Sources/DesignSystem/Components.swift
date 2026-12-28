@@ -219,3 +219,139 @@ struct StatPill: View {
         .frame(maxWidth: .infinity)
     }
 }
+
+// MARK: - Site-style components
+
+struct TypeChip: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.caption2.weight(.medium))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(Color(.secondarySystemBackground)))
+            .foregroundStyle(.secondary)
+    }
+}
+
+struct CoverThumb: View {
+    let url: URL?
+    var width: CGFloat = 64
+    var height: CGFloat = 96
+
+    var body: some View {
+        RemoteImage(url: url)
+            .frame(width: width, height: height)
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+}
+
+struct HeroCard: View {
+    let card: MangaCard
+
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            RemoteImage(url: card.coverURL)
+            LinearGradient(
+                colors: [Color.clear, Color.black.opacity(0.78)],
+                startPoint: .center,
+                endPoint: .bottom
+            )
+            VStack(alignment: .leading, spacing: 4) {
+                Text(card.title)
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .lineLimit(2)
+                HStack(spacing: 6) {
+                    if let format = card.formatText {
+                        Text(format)
+                            .font(.caption2.weight(.semibold))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Capsule().fill(Color.white.opacity(0.22)))
+                            .foregroundStyle(.white)
+                    }
+                    if let latest = card.latestChapterNumber {
+                        Text("Chapter \(latest)")
+                            .font(.caption2)
+                            .foregroundStyle(.white.opacity(0.9))
+                    }
+                }
+            }
+            .padding(14)
+        }
+        .frame(height: 210)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+}
+
+struct MangaRow: View {
+    let card: MangaCard
+    var showsDescription: Bool = true
+    var position: Int? = nil
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            ZStack(alignment: .topLeading) {
+                CoverThumb(url: card.coverURL, width: 64, height: 96)
+                if let position {
+                    Text("\(position)")
+                        .font(.caption2.bold())
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(Color.black.opacity(0.75)))
+                        .foregroundStyle(.white)
+                        .padding(4)
+                }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(card.title)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(2)
+                    .foregroundStyle(.primary)
+                HStack(spacing: 6) {
+                    if let format = card.formatText {
+                        TypeChip(text: format)
+                    }
+                    if let status = card.statusText {
+                        Text(status)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    if let badge = card.badgeText, !badge.isEmpty {
+                        Text(badge)
+                            .font(.caption2.bold())
+                            .foregroundStyle(Color.accentColor)
+                    }
+                }
+                HStack(spacing: 8) {
+                    if let rank = card.rank {
+                        Text("#\(rank)")
+                    }
+                    if let views = card.viewCount {
+                        Text(Formatters.compact(views))
+                    }
+                    if let rate = card.userRate, rate > 0 {
+                        Text(String(format: "%.1f", rate))
+                    }
+                }
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                if showsDescription, let description = card.description, !description.isEmpty {
+                    Text(description)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+                if let latest = card.latestChapterNumber {
+                    Text("Chapter \(latest)" + (card.latestChapterTime.map { " · \(Formatters.relative($0))" } ?? ""))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .contentShape(Rectangle())
+    }
+}

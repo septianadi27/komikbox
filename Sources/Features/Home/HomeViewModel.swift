@@ -1,7 +1,8 @@
 import Foundation
 import Observation
 
-enum RankPeriod: String, CaseIterable, Identifiable {
+enum HomeTab: String, CaseIterable, Identifiable {
+    case recommendation
     case daily
     case weekly
     case allTime = "all_time"
@@ -10,27 +11,65 @@ enum RankPeriod: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
+        case .recommendation: return "Rekomendasi"
         case .daily: return "Harian"
         case .weekly: return "Mingguan"
-        case .allTime: return "Semua waktu"
+        case .allTime: return "Semua"
+        }
+    }
+
+    var filter: String? {
+        self == .recommendation ? nil : rawValue
+    }
+}
+
+enum FeedChip: String, CaseIterable, Identifiable {
+    case project
+    case manhwa
+    case manhua
+    case manga
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .project: return "Project"
+        case .manhwa: return "Manhwa"
+        case .manhua: return "Manhua"
+        case .manga: return "Manga"
+        }
+    }
+
+    var query: [String: String] {
+        switch self {
+        case .project: return ["type": "project"]
+        case .manhwa: return ["format": "manhwa"]
+        case .manhua: return ["format": "manhua"]
+        case .manga: return ["format": "manga"]
         }
     }
 }
 
 struct HomeSnapshot: Codable {
     var recommendations: [MangaCard]
-    var top: [MangaCard]
+    var rank: [MangaCard]
+    var hero: [MangaCard]
+    var feed: [MangaCard]
 }
 
 @Observable
 @MainActor
 final class HomeViewModel {
     var recommendations: [MangaCard] = []
-    var top: [MangaCard] = []
-    var rankPeriod: RankPeriod = .daily
+    var rankItems: [MangaCard] = []
+    var hero: [MangaCard] = []
+    var feed: [MangaCard] = []
+    var tab: HomeTab = .recommendation
+    var feedChip: FeedChip = .project
     var continueItems: [ContinueItem] = []
     var updateItems: [Bookmark] = []
     var isLoading = false
+    var isLoadingTab = false
     var hasLoaded = false
     var isOffline = false
     var errorMessage: String?
@@ -55,16 +94,20 @@ final class HomeViewModel {
 
         do {
             async let recoTask = api.recommendationList(slug: "home")
-            async let topTask = api.top(limit: 12, filter: rankPeriod.rawValue)
-            let (reco, topEnv) = try await (recoTask, topTask)
+            async let heroTask = api.recommendationList(slug: "home-hero")
+            async let topTask = api.top(limit: 20, filter: HomeTab.daily.rawValue)
+            async let feedTask = api.list(query: feedQuery())
+            let (reco, heroList, topEnv, feedEnv) = try await (recoTask, heroTask, topTask, feedTask)
             recommendations = reco.mangas ?? []
-            top = topEnv.data ?? []
+            hero = heroList.mangas ?? []
+            rankItems = topEnv.data ?? []
+            feed = feedEnv.data ?? []
             isOffline = false
             saveSnapshot(store: store)
         } catch {
             isOffline = true
             errorMessage = (error as? APIError)?.errorDescription ?? "Gagal memuat beranda"
-            if recommendations.isEmpty && top.isEmpty {
+            if recommendations.isEmpty && hero.isEmpty {
                 loadSnapshot(store: store)
             }
         }
@@ -73,16 +116,43 @@ final class HomeViewModel {
         isLoading = false
     }
 
-    func loadRank(store: LibraryStore) async {
-        errorMessage = nil
+    func select(tab newTab: HomeTab) async {
+        tab = newTab
+        guard let filter = newTab.filter else { return }
+        isLoadingTab = true
         do {
-            let env = try await api.top(limit: 24, filter: rankPeriod.rawValue)
-            top = env.data ?? []
+            let env = try await api.top(limit: 20, filter: filter)
+            rankItems = env.data ?? []
             isOffline = false
         } catch {
             isOffline = true
             errorMessage = (error as? APIError)?.errorDescription ?? "Gagal memuat ranking"
         }
+        isLoadingTab = false
+    }
+
+    func select(feedChip newChip: FeedChip) async {
+        feedChip = newChip
+        await loadFeed()
+    }
+
+    func loadFeed() async {
+        do {
+            let env = try await api.list(query: feedQuery())
+            feed = env.data ?? []
+            isOffline = false
+        } catch {
+            isOffline = true
+            errorMessage = (error as? APIError)?.errorDescription ?? "Gagal memuat update terbaru"
+        }
+    }
+
+    private func feedQuery() -> [String: String] {
+        var query = feedChip.query
+        query["sort"] = "latest"
+        query["sort_order"] = "desc"
+        query["limit"] = "20"
+        return query
     }
 
     private func refreshLocal(store: LibraryStore) {
@@ -91,16 +161,18 @@ final class HomeViewModel {
     }
 
     private func saveSnapshot(store: LibraryStore) {
-        let snap = HomeSnapshot(recommendations: recommendations, top: top)
-        if let data = try? JSONEncoder().encode(snap) {
+        let snapshot = HomeSnapshot(recommendations: recommendations, rank: rankItems, hero: hero, feed: feed)
+        if let data = try? JSONEncoder().encode(snapshot) {
             store.saveSnapshot(key: "home", data: data)
         }
     }
 
     private func loadSnapshot(store: LibraryStore) {
         guard let record = store.snapshot(key: "home"),
-              let snap = try? JSONDecoder().decode(HomeSnapshot.self, from: record.json) else { return }
-        recommendations = snap.recommendations
-        top = snap.top
+              let snapshot = try? JSONDecoder().decode(HomeSnapshot.self, from: record.json) else { return }
+        recommendations = snapshot.recommendations
+        rankItems = snapshot.rank
+        hero = snapshot.hero
+        feed = snapshot.feed
     }
 }

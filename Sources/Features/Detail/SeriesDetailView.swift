@@ -12,6 +12,7 @@ struct SeriesDetailView: View {
     @State private var vm = SeriesDetailViewModel()
     @State private var showBookmarkSheet = false
     @State private var synopsisExpanded = false
+    @State private var segment: DetailSegment = .detail
 
     var body: some View {
         ScrollView {
@@ -31,11 +32,20 @@ struct SeriesDetailView: View {
                     )
                 } else {
                     header
-                    statsRow
-                    taxonomySection
-                    synopsisSection
-                    similarSection
-                    chaptersSection
+                    Picker("Segmen", selection: $segment) {
+                        ForEach(DetailSegment.allCases) { item in
+                            Text(item.rawValue).tag(item)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    if segment == .detail {
+                        statsRow
+                        taxonomySection
+                        synopsisSection
+                        similarSection
+                    } else {
+                        chaptersSection
+                    }
                 }
             }
             .padding(Spacing.l)
@@ -328,4 +338,11 @@ struct SeriesDetailView: View {
         )
         vm.bookmark = store.bookmark(mangaID: mangaID)
     }
+}
+
+private enum DetailSegment: String, CaseIterable, Identifiable {
+    case detail = "Detail"
+    case chapter = "Chapter"
+
+    var id: String { rawValue }
 }

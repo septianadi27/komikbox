@@ -10,28 +10,43 @@ struct HomeView: View {
         @Bindable var vm = vm
 
         NavigationStack {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: Spacing.xl) {
-                    if vm.isOffline {
-                        OfflineBanner()
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                    }
+            GeometryReader { geo in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: Spacing.l) {
+                        if vm.isOffline {
+                            OfflineBanner()
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                        }
 
-                    if let message = vm.errorMessage, vm.recommendations.isEmpty, vm.top.isEmpty {
-                        MessageView(
-                            icon: "wifi.exclamationmark",
-                            title: "Gagal memuat beranda",
-                            message: message,
-                            retry: { Task { await vm.load(store: store) } }
-                        )
-                    }
+                        if let message = vm.errorMessage, vm.recommendations.isEmpty, vm.hero.isEmpty {
+                            MessageView(
+                                icon: "wifi.exclamationmark",
+                                title: "Gagal memuat beranda",
+                                message: message,
+                                retry: { Task { await vm.load(store: store) } }
+                            )
+                        }
 
-                    continueSection
-                    updateSection
-                    recommendationsSection
-                    rankSection
+                        continueSection
+                        updateSection
+
+                        if !vm.hero.isEmpty {
+                            heroSlider(width: geo.size.width - 32)
+                        }
+
+                        tabPicker
+
+                        switch vm.tab {
+                        case .recommendation:
+                            recommendationRail
+                        default:
+                            rankList
+                        }
+
+                        feedSection
+                    }
+                    .padding(Spacing.l)
                 }
-                .padding(Spacing.l)
             }
             .navigationTitle(Strings.appName)
             .toolbar {
@@ -64,6 +79,8 @@ struct HomeView: View {
         }
     }
 
+    // MARK: - Local shelves
+
     @ViewBuilder
     private var continueSection: some View {
         if !vm.continueItems.isEmpty {
@@ -92,9 +109,7 @@ struct HomeView: View {
 
     private func continueCard(_ item: ContinueItem) -> some View {
         HStack(spacing: Spacing.m) {
-            RemoteImage(url: item.coverURL)
-                .frame(width: 56, height: 84)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            CoverThumb(url: item.coverURL, width: 56, height: 84)
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.title)
                     .font(.subheadline.weight(.semibold))
@@ -104,14 +119,13 @@ struct HomeView: View {
                     .foregroundStyle(.secondary)
                 if item.pageCount > 0 {
                     ProgressView(value: Double(item.pageIndex + 1), total: Double(max(item.pageCount, 1)))
-                        .tint(.accentColor)
                 }
             }
             .frame(maxWidth: 170, alignment: .leading)
         }
         .padding(Spacing.m)
         .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(Color(.secondarySystemBackground))
         )
     }
@@ -119,16 +133,14 @@ struct HomeView: View {
     @ViewBuilder
     private var updateSection: some View {
         if !vm.updateItems.isEmpty {
-            VStack(alignment: .leading, spacing: Spacing.m) {
+            VStack(alignment: .leading, spacing: Spacing.s) {
                 SectionHeader(title: "Update")
                 ForEach(vm.updateItems, id: \.mangaID) { item in
                     NavigationLink {
                         SeriesDetailView(mangaID: item.mangaID, title: item.title, coverURL: item.coverURL)
                     } label: {
                         HStack(spacing: Spacing.m) {
-                            RemoteImage(url: URL(string: item.coverURL ?? ""))
-                                .frame(width: 44, height: 66)
-                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            CoverThumb(url: URL(string: item.coverURL ?? ""), width: 44, height: 66)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.title)
                                     .font(.subheadline.weight(.semibold))
@@ -151,22 +163,55 @@ struct HomeView: View {
         }
     }
 
+    // MARK: - Hero
+
+    private func heroSlider(width: CGFloat) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(spacing: 12) {
+                ForEach(vm.hero) { card in
+                    NavigationLink {
+                        SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
+                    } label: {
+                        HeroCard(card: card)
+                            .frame(width: max(width, 240))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .scrollTargetLayout()
+        }
+        .scrollTargetBehavior(.viewAligned)
+    }
+
+    // MARK: - Tabs
+
+    private var tabPicker: some View {
+        Picker("Mode", selection: Binding(
+            get: { vm.tab },
+            set: { newTab in
+                Task { await vm.select(tab: newTab) }
+            }
+        )) {
+            ForEach(HomeTab.allCases) { tab in
+                Text(tab.label).tag(tab)
+            }
+        }
+        .pickerStyle(.segmented)
+    }
+
     @ViewBuilder
-    private var recommendationsSection: some View {
+    private var recommendationRail: some View {
         if !vm.recommendations.isEmpty {
-            VStack(alignment: .leading, spacing: Spacing.m) {
-                SectionHeader(title: "Rekomendasi")
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: Spacing.m) {
-                        ForEach(vm.recommendations) { card in
-                            NavigationLink {
-                                SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
-                            } label: {
-                                CoverCard(title: card.title, coverURL: card.coverURL)
-                                    .frame(width: 112)
-                            }
-                            .buttonStyle(.plain)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: Spacing.m) {
+                    ForEach(vm.recommendations) { card in
+                        NavigationLink {
+                            SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
+                        } label: {
+                            CoverCard(title: card.title, coverURL: card.coverURL)
+                                .frame(width: 112)
                         }
+                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -174,25 +219,43 @@ struct HomeView: View {
     }
 
     @ViewBuilder
-    private var rankSection: some View {
-        VStack(alignment: .leading, spacing: Spacing.m) {
-            SectionHeader(title: "Populer")
-            Picker("Rank", selection: $vm.rankPeriod) {
-                ForEach(RankPeriod.allCases) { period in
-                    Text(period.label).tag(period)
-                }
-            }
-            .pickerStyle(.segmented)
-            .onChange(of: vm.rankPeriod) { _, _ in
-                Task { await vm.loadRank(store: store) }
-            }
-
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: Spacing.m, alignment: .top), GridItem(.flexible(), spacing: Spacing.m, alignment: .top)], spacing: Spacing.l) {
-                ForEach(vm.top) { card in
+    private var rankList: some View {
+        if vm.isLoadingTab {
+            ProgressView().frame(maxWidth: .infinity).padding()
+        } else {
+            LazyVStack(alignment: .leading, spacing: Spacing.l) {
+                ForEach(Array(vm.rankItems.enumerated()), id: \.element.id) { index, card in
                     NavigationLink {
                         SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
                     } label: {
-                        CoverCard(title: card.title, coverURL: card.coverURL, subtitle: card.latestChapterNumber.map { "Ch. \($0)" })
+                        MangaRow(card: card, showsDescription: false, position: index + 1)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    // MARK: - Latest feed
+
+    private var feedSection: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            SectionHeader(title: "Update terbaru")
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(FeedChip.allCases) { chip in
+                        FilterChip(title: chip.label, isOn: vm.feedChip == chip) {
+                            Task { await vm.select(feedChip: chip) }
+                        }
+                    }
+                }
+            }
+            LazyVStack(alignment: .leading, spacing: Spacing.l) {
+                ForEach(vm.feed) { card in
+                    NavigationLink {
+                        SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
+                    } label: {
+                        MangaRow(card: card)
                     }
                     .buttonStyle(.plain)
                 }

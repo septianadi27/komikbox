@@ -5,16 +5,24 @@ struct BrowseView: View {
     @State private var vm = BrowseViewModel()
     @State private var showFilter = false
 
+    private let sortOptions: [(value: String, label: String)] = [
+        ("latest", "Update terbaru"),
+        ("new_manga", "Seri terbaru"),
+        ("popularity", "Paling populer"),
+        ("rating", "Rating tertinggi"),
+        ("title", "A-Z")
+    ]
+
     var body: some View {
         NavigationStack {
             GeometryReader { geo in
                 ScrollView {
-                    LazyVGrid(columns: Layout.gridColumns(for: geo.size.width - 32), spacing: Spacing.l) {
+                    LazyVStack(alignment: .leading, spacing: Spacing.l) {
                         ForEach(vm.items) { card in
                             NavigationLink {
                                 SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
                             } label: {
-                                CoverCard(title: card.title, coverURL: card.coverURL, subtitle: card.latestChapterNumber.map { "Ch. \($0)" })
+                                MangaRow(card: card)
                             }
                             .buttonStyle(.plain)
                             .onAppear {
@@ -46,6 +54,25 @@ struct BrowseView: View {
             }
             .navigationTitle("Jelajah")
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        ForEach(sortOptions, id: \.value) { option in
+                            Button {
+                                vm.query.sort = option.value
+                                Task { await vm.reload() }
+                            } label: {
+                                if vm.query.sort == option.value {
+                                    Label(option.label, systemImage: "checkmark")
+                                } else {
+                                    Text(option.label)
+                                }
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "arrow.up.arrow.down")
+                    }
+                    .accessibilityLabel("Urutan")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showFilter = true
