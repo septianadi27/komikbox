@@ -282,7 +282,7 @@ struct SeriesDetailView: View {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 SectionHeader(title: "Komik Serupa", icon: Ph.images)
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: Spacing.m) {
+                    LazyHStack(alignment: .top, spacing: Spacing.m) {
                         ForEach(vm.similar) { card in
                             NavigationLink {
                                 SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)

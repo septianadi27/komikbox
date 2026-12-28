@@ -36,6 +36,7 @@ struct RemoteImage: View {
                     }
                     .fade(duration: 0.15)
                     .cacheOriginalImage()
+                    .cancelOnDisappear(true)
                     .onSuccess { _ in
                         failure = nil
                     }

@@ -87,7 +87,7 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 SectionHeader(title: "Lanjutkan", icon: Ph.bookOpen)
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: Spacing.m) {
+                    LazyHStack(alignment: .top, spacing: Spacing.m) {
                         ForEach(vm.continueItems) { item in
                             NavigationLink {
                                 ReaderView(
@@ -227,7 +227,7 @@ struct HomeView: View {
     private var recommendationRail: some View {
         if !vm.recommendations.isEmpty {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: Spacing.m) {
+                LazyHStack(alignment: .top, spacing: Spacing.m) {
                     ForEach(vm.recommendations) { card in
                         NavigationLink {
                             SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
@@ -248,7 +248,7 @@ struct HomeView: View {
             ProgressView().frame(maxWidth: .infinity).padding()
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: Spacing.m) {
+                LazyHStack(alignment: .top, spacing: Spacing.m) {
                     ForEach(Array(vm.rankItems.enumerated()), id: \.element.id) { index, card in
                         NavigationLink {
                             SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
