@@ -214,6 +214,15 @@ struct HomeView: View {
         }
     }
 
+    private func feedChipIcon(_ chip: FeedChip) -> Ph {
+        switch chip {
+        case .project: return Ph.tag
+        case .manhwa: return Ph.books
+        case .manhua: return Ph.paintBrush
+        case .manga: return Ph.bookOpen
+        }
+    }
+
     private func tabIcon(_ tab: HomeTab) -> Ph {
         switch tab {
         case .recommendation: return Ph.sparkle
@@ -278,7 +287,7 @@ struct HomeView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(FeedChip.allCases) { chip in
-                        FilterChip(title: chip.label, isOn: vm.feedChip == chip) {
+                        FilterChip(title: chip.label, icon: feedChipIcon(chip), isOn: vm.feedChip == chip) {
                             Task { await vm.select(feedChip: chip) }
                         }
                     }

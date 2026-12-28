@@ -162,19 +162,25 @@ struct SectionHeader: View {
 
 struct FilterChip: View {
     let title: String
+    var icon: Ph? = nil
     let isOn: Bool
     let onTap: () -> Void
 
     var body: some View {
         Button(action: onTap) {
-            Text(title)
-                .font(.subheadline)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .foregroundStyle(isOn ? AppColor.background : .primary)
-                .background(
-                    Capsule().fill(isOn ? Color.accentColor : AppColor.surface)
-                )
+            HStack(spacing: 5) {
+                if let icon {
+                    PIcon(icon: icon, weight: .fill, color: isOn ? AppColor.background : AppColor.textSecondary, size: 12)
+                }
+                Text(title)
+                    .font(.subheadline)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .foregroundStyle(isOn ? AppColor.background : .primary)
+            .background(
+                Capsule().fill(isOn ? Color.accentColor : AppColor.surface)
+            )
         }
         .buttonStyle(.plain)
     }
