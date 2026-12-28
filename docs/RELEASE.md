@@ -10,7 +10,17 @@
 1. Push ke `main` lalu di Codemagic klik **Start new build** → workflow `ios-unsigned` → branch `main`.
    (Trigger otomatis hanya untuk tag `v*`: `git tag v1.0.0 && git push origin v1.0.0`.)
 2. Tunggu step: XcodeGen generate → unit tests → archive unsigned → zip `KomikBox-unsigned.ipa`.
-3. Unduh artifact dari halaman build.
+3. Unduh artifact dari halaman build — atau, untuk build tag `v*` dengan `GITHUB_TOKEN` terpasang, IPA otomatis muncul di **GitHub Releases** (`KomikBox-unsigned.ipa`).
+
+## Sekali saja: GITHUB_TOKEN untuk GitHub Releases
+
+1. Buat Personal Access Token di GitHub (Settings → Developer settings → Tokens):
+   - Classic: scope `repo`.
+   - Fine-grained: akses repo `komikbox`, permission **Contents: Read and write**.
+2. Codemagic → app Komik Box → **Environment variables** → tambah variabel **secret** bernama `GITHUB_TOKEN` (scope workflow `ios-unsigned`).
+3. Build tag: `git tag v1.0.0 && git push origin v1.0.0` → build jalan, lalu step "Publish GitHub Release" membuat release + mengunggah `KomikBox-unsigned.ipa`.
+
+Catatan: repo private → asset release hanya bisa diunduh setelah login GitHub. Kalau ingin SideStore bisa mengambil langsung lewat URL (atau source JSON), jadikan repo **public** (lisensi MIT sudah ada).
 
 ## Pasang di iPhone
 
