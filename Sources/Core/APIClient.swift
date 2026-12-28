@@ -105,8 +105,8 @@ actor APIClient {
     }
 
     func similar(id: String) async throws -> [MangaCard] {
-        let result: APIEnvelope<[MangaCard]> = try await envelope("manga/\(id)/similar")
-        return result.data ?? []
+        let result: APIEnvelope<SimilarMangas> = try await envelope("manga/\(id)/similar")
+        return result.data?.mangas ?? []
     }
 
     func chapters(mangaID: String) async throws -> [ChapterSummary] {

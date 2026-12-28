@@ -67,7 +67,7 @@ struct MangaCard: Codable, Hashable, Identifiable {
     let coverImageURL: String?
     let coverPortraitURL: String?
     let latestChapterID: String?
-    let latestChapterNumber: Int?
+    let latestChapterNumber: Double?
     let latestChapterTime: String?
     let viewCount: Int?
     let bookmarkCount: Int?
@@ -116,7 +116,7 @@ struct MangaDetail: Codable, Hashable {
     let userRate: Double?
     let weightedScore: Double?
     let latestChapterID: String?
-    let latestChapterNumber: Int?
+    let latestChapterNumber: Double?
     let latestChapterTime: String?
     let countryID: String?
     let bookmarkCount: Int?
@@ -168,7 +168,7 @@ struct ChapterSummary: Codable, Hashable, Identifiable {
     let chapterID: String
     let mangaID: String
     let chapterTitle: String?
-    let chapterNumber: Int
+    let chapterNumber: Double
     let thumbnailImageURL: String?
     let viewCount: Int?
     let releaseDate: String?
@@ -193,7 +193,7 @@ struct ChapterContent: Codable, Hashable {
 struct ChapterDetail: Codable, Hashable {
     let chapterID: String
     let mangaID: String
-    let chapterNumber: Int
+    let chapterNumber: Double
     let chapterTitle: String?
     let baseURL: String?
     let baseURLLow: String?
@@ -201,9 +201,9 @@ struct ChapterDetail: Codable, Hashable {
     let thumbnailImageURL: String?
     let viewCount: Int?
     let prevChapterID: String?
-    let prevChapterNumber: Int?
+    let prevChapterNumber: Double?
     let nextChapterID: String?
-    let nextChapterNumber: Int?
+    let nextChapterNumber: Double?
     let releaseDate: String?
 
     var previousID: String? {

@@ -415,7 +415,7 @@ struct ReaderView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
-                    Text("Chapter \(vm.chapterNumber)")
+                    Text("Chapter \(Formatters.chapter(vm.chapterNumber))")
                         .font(.subheadline.weight(.semibold))
                 }
                 Spacer()

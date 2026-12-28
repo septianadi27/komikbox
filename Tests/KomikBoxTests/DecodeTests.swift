@@ -62,6 +62,31 @@ final class DecodeTests: XCTestCase {
         XCTAssertGreaterThan(detail.mangas?.count ?? 0, 0)
     }
 
+    func testFractionalChapterNumbersDecode() throws {
+        let chapterJSON = """
+        {"retcode":0,"data":[{"chapter_id":"c1","manga_id":"m1","chapter_number":781.5,"chapter_title":"","view_count":1,"release_date":"2026-01-01T00:00:00Z"}]}
+        """
+        let env = try JSONDecoder().decode(APIEnvelope<[ChapterSummary]>.self, from: Data(chapterJSON.utf8))
+        XCTAssertEqual(env.data?.first?.chapterNumber ?? 0, 781.5, accuracy: 0.001)
+
+        let listJSON = """
+        {"retcode":0,"data":[{"manga_id":"m1","title":"T","latest_chapter_number":112.3,"status":1}]}
+        """
+        let listEnv = try JSONDecoder().decode(APIEnvelope<[MangaCard]>.self, from: Data(listJSON.utf8))
+        XCTAssertEqual(listEnv.data?.first?.latestChapterNumber ?? 0, 112.3, accuracy: 0.001)
+        XCTAssertEqual(Formatters.chapter(781.5), "781.5")
+        XCTAssertEqual(Formatters.chapter(954), "954")
+    }
+
+    func testSimilarResponseDecodes() throws {
+        let json = """
+        {"retcode":0,"data":{"mangas":[{"manga_id":"m2","title":"Mirip","latest_chapter_number":10.5}]}}
+        """
+        let env = try JSONDecoder().decode(APIEnvelope<SimilarMangas>.self, from: Data(json.utf8))
+        XCTAssertEqual(env.data?.mangas?.first?.mangaID, "m2")
+        XCTAssertEqual(env.data?.mangas?.first?.latestChapterNumber ?? 0, 10.5, accuracy: 0.001)
+    }
+
     func testTaxonomyDecodes() throws {
         let envelope = try JSONDecoder().decode(APIEnvelope<[TaxonomyItem]>.self, from: try fixture("taxonomy_genre"))
         XCTAssertEqual(envelope.data?.first?.slug, "action")

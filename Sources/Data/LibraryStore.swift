@@ -130,8 +130,9 @@ final class LibraryStore {
     func refreshUpdates(api: APIClient) async {
         for item in bookmarks() where item.isMuted != true {
             if let detail = try? await api.detail(id: item.mangaID) {
-                if item.latestChapterNumber != detail.latestChapterNumber {
-                    item.latestChapterNumber = detail.latestChapterNumber
+                let newNumber = detail.latestChapterNumber ?? 0
+                if Double(item.latestChapterNumber ?? 0) != newNumber {
+                    item.latestChapterNumber = Int(newNumber.rounded())
                     item.latestChapterID = detail.latestChapterID
                     item.updatedAt = Date()
                 }
@@ -165,7 +166,7 @@ final class LibraryStore {
         if let existing = progress(chapterID: chapterID) {
             existing.mangaID = mangaID
             existing.mangaTitle = mangaTitle
-            existing.coverURL = coverURLString
+            if let coverURLString { existing.coverURL = coverURLString }
             existing.chapterNumber = chapterNumber
             existing.pageIndex = safeIndex
             existing.pageOffset = safeOffset

@@ -69,7 +69,7 @@ final class SeriesDetailViewModel {
         let key = chapterFilter.trimmingCharacters(in: .whitespacesAndNewlines)
         let base = chapterOrderAscending ? chapters.reversed() : chapters
         guard !key.isEmpty else { return Array(base) }
-        return base.filter { "\($0.chapterNumber)".contains(key) }
+        return base.filter { Formatters.chapter($0.chapterNumber).contains(key) }
     }
 
     /// Chapter untuk tombol "Lanjutkan / Mulai baca".

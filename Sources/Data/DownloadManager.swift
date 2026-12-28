@@ -72,7 +72,7 @@ final class DownloadManager {
                 chapterID: chapter.chapterID,
                 mangaID: mangaID,
                 mangaTitle: mangaTitle,
-                chapterNumber: chapter.chapterNumber,
+                chapterNumber: Int(chapter.chapterNumber.rounded()),
                 quality: settings.downloadQuality,
                 state: .queued,
                 siblingChapterNumbers: siblingNumbers,

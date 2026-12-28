@@ -49,7 +49,10 @@ struct RemoteImage: View {
                     .id("\(url.absoluteString)-\(attempt)")
             }
         } else {
-            failureContent(.invalid)
+            VStack(spacing: 4) {
+                PIcon(icon: Ph.image, weight: .light, color: AppColor.textSecondary, size: 18)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -294,7 +297,7 @@ struct HeroCard: View {
                             .foregroundStyle(.white)
                     }
                     if let latest = card.latestChapterNumber {
-                        Text("Chapter \(latest)")
+                        Text("Chapter \(Formatters.chapter(latest))")
                             .font(.caption2)
                             .foregroundStyle(.white.opacity(0.9))
                     }
@@ -375,7 +378,7 @@ struct MangaRow: View {
                         .lineLimit(2)
                 }
                 if let latest = card.latestChapterNumber {
-                    Text("Chapter \(latest)" + (card.latestChapterTime.map { " · \(Formatters.relative($0))" } ?? ""))
+                    Text("Chapter \(Formatters.chapter(latest))" + (card.latestChapterTime.map { " · \(Formatters.relative($0))" } ?? ""))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }

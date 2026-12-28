@@ -235,7 +235,7 @@ struct SeriesDetailView: View {
                             NavigationLink {
                                 SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
                             } label: {
-                                CoverCard(title: card.title, coverURL: card.coverURL, subtitle: card.latestChapterNumber.map { "Ch. \($0)" })
+                                CoverCard(title: card.title, coverURL: card.coverURL, subtitle: card.latestChapterNumber.map { "Ch. \(Formatters.chapter($0))" })
                                     .frame(width: 104)
                             }
                             .buttonStyle(.plain)
@@ -332,7 +332,7 @@ struct SeriesDetailView: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 6) {
-                            Text("Chapter \(chapter.chapterNumber)")
+                            Text("Chapter \(Formatters.chapter(chapter.chapterNumber))")
                                 .font(.subheadline.weight(.medium))
                             if chapter.chapterID == vm.chapters.first?.chapterID {
                                 Text("Baru")
@@ -394,14 +394,14 @@ struct SeriesDetailView: View {
                 PIcon(icon: Ph.downloadSimple, color: AppColor.textSecondary)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Unduh chapter \(chapter.chapterNumber)")
+            .accessibilityLabel("Unduh chapter \(Formatters.chapter(chapter.chapterNumber))")
         }
     }
 
     private func download(_ chapter: ChapterSummary) {
         downloads.configure(baseURL: settings.apiBaseURL)
         let ordered = vm.chapters.reversed().map { $0.chapterID }
-        let numbers = vm.chapters.map { $0.chapterNumber }
+        let numbers = vm.chapters.map { Int($0.chapterNumber.rounded()) }
         downloads.enqueue(
             mangaID: mangaID,
             mangaTitle: vm.detail?.title ?? title ?? "",
@@ -424,7 +424,7 @@ struct SeriesDetailView: View {
             mangaID: mangaID,
             title: vm.detail?.title ?? title ?? "",
             coverURLString: vm.detail?.coverURL?.absoluteString ?? coverURL,
-            latestChapterNumber: vm.detail?.latestChapterNumber ?? vm.chapters.first?.chapterNumber,
+            latestChapterNumber: Formatters.chapterInt(vm.detail?.latestChapterNumber ?? vm.chapters.first?.chapterNumber),
             latestChapterID: vm.detail?.latestChapterID,
             status: status
         )

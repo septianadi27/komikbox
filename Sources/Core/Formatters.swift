@@ -1,6 +1,17 @@
 import Foundation
 
 enum Formatters {
+    /// Format nomor chapter: "954" atau "781.5" untuk chapter pecahan.
+    static func chapter(_ value: Double) -> String {
+        if value == value.rounded() { return "\(Int(value))" }
+        return String(format: "%.1f", value)
+    }
+
+    static func chapterInt(_ value: Double?) -> Int? {
+        guard let value else { return nil }
+        return Int(value.rounded())
+    }
+
     static func compact(_ value: Int) -> String {
         let v = Double(value)
         if v >= 1_000_000_000 { return String(format: "%.1fB", v / 1_000_000_000) }

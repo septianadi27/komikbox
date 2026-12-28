@@ -172,7 +172,7 @@ struct ReaderChapterListSheet: View {
     private var filtered: [ChapterSummary] {
         let key = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else { return chapters }
-        return chapters.filter { "\($0.chapterNumber)".contains(key) || ($0.chapterTitle ?? "").localizedCaseInsensitiveContains(key) }
+        return chapters.filter { Formatters.chapter($0.chapterNumber).contains(key) || ($0.chapterTitle ?? "").localizedCaseInsensitiveContains(key) }
     }
 
     var body: some View {
@@ -183,7 +183,7 @@ struct ReaderChapterListSheet: View {
                     dismiss()
                 } label: {
                     HStack(spacing: 8) {
-                        Text("Chapter \(chapter.chapterNumber)")
+                        Text("Chapter \(Formatters.chapter(chapter.chapterNumber))")
                             .font(.subheadline.weight(chapter.chapterID == currentChapterID ? .bold : .regular))
                             .foregroundStyle(AppColor.textPrimary)
                         if completedIDs.contains(chapter.chapterID) {
