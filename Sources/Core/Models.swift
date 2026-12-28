@@ -256,6 +256,10 @@ struct RecommendationListDetail: Codable, Hashable {
     let mangas: [MangaCard]?
 }
 
+struct SimilarMangas: Codable, Hashable {
+    let mangas: [MangaCard]?
+}
+
 extension MangaCard {
     var formatText: String? {
         if let name = taxonomy?["Format"]?.first?.name, !name.isEmpty { return name }
