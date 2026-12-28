@@ -10,7 +10,9 @@
 1. Push ke `main` lalu di Codemagic klik **Start new build** → workflow `ios-unsigned` → branch `main`.
    (Trigger otomatis hanya untuk tag `v*`: `git tag v1.0.0 && git push origin v1.0.0`.)
 2. Tunggu step: XcodeGen generate → unit tests → archive unsigned → zip `KomikBox-unsigned.ipa`.
-3. Unduh artifact dari halaman build — atau, untuk build tag `v*` dengan `GITHUB_TOKEN` terpasang, IPA otomatis muncul di **GitHub Releases** (`KomikBox-unsigned.ipa`).
+3. Unduh artifact dari halaman build — atau dari GitHub Releases:
+   - build branch `main` (manual) → pre-release tetap **`main-latest`** (`--prerelease`), aset `KomikBox-unsigned.ipa` ditimpa otomatis tiap build (hanya satu pre-release).
+   - build tag `v*` → release biasa di tag tersebut.
 
 ## Sekali saja: GITHUB_TOKEN untuk GitHub Releases
 
