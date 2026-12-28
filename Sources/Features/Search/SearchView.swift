@@ -143,7 +143,7 @@ struct SearchView: View {
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(.secondary)
                     LazyVStack(alignment: .leading, spacing: Spacing.l) {
-                        ForEach(Array(vm.results.enumerated()).dropFirst(), id: \.element.element.id) { index, card in
+                        ForEach(Array(vm.results.enumerated()).dropFirst(), id: { $0.0.id }) { index, card in
                             NavigationLink {
                                 SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
                             } label: {

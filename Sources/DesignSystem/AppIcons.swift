@@ -23,6 +23,7 @@ enum Ph: String {
     case check
     case checkCircle = "check-circle"
     case checkSquare = "check-square"
+    case checks
     case clockCounterClockwise = "clock-counter-clockwise"
     case cloudSlash = "cloud-slash"
     case downloadSimple = "download-simple"
