@@ -4,12 +4,20 @@ import SwiftData
 
 @MainActor
 final class LibraryLogicTests: XCTestCase {
+    /// Simpan container agar tidak dilepas selama test berjalan (ModelContext tidak cukup menjaga container tetap hidup).
+    private var container: ModelContainer?
+
     private func makeStore() throws -> LibraryStore {
-        let config = ModelConfiguration(isStoredInMemoryOnly: true)
-        let container = try ModelContainer(
-            for: Bookmark.self, ChapterProgress.self, DownloadedChapter.self, SearchHistory.self, MangaSnapshot.self,
-            configurations: config
-        )
+        let schema = Schema([
+            Bookmark.self,
+            ChapterProgress.self,
+            DownloadedChapter.self,
+            SearchHistory.self,
+            MangaSnapshot.self
+        ])
+        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        let container = try ModelContainer(for: schema, configurations: config)
+        self.container = container
         return LibraryStore(context: container.mainContext)
     }
 
