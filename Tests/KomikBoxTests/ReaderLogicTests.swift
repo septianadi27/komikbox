@@ -12,14 +12,15 @@ final class ReaderLogicTests: XCTestCase {
         XCTAssertEqual(ReaderLogic.defaultMode(pages: [page(width: 1024, height: 1536)], format: nil, preference: nil), .paged)
     }
 
-    func testManhwaManhuaDefaultScroll() {
+    func testManhwaManhuaLockedToScroll() {
         XCTAssertEqual(ReaderLogic.defaultMode(pages: [page(width: 1024, height: 1536)], format: "Manhwa", preference: nil), .scroll)
         XCTAssertEqual(ReaderLogic.defaultMode(pages: [page(width: 1024, height: 1536)], format: "manhua", preference: nil), .scroll)
+        XCTAssertEqual(ReaderLogic.defaultMode(pages: [page(width: 1024, height: 1536)], format: "Manhwa", preference: .paged), .scroll)
     }
 
-    func testExplicitPreferenceWins() {
-        XCTAssertEqual(ReaderLogic.defaultMode(pages: [page(width: 800, height: 10000)], format: "Manhwa", preference: .paged), .paged)
+    func testExplicitPreferenceWinsForManga() {
         XCTAssertEqual(ReaderLogic.defaultMode(pages: [page(width: 1024, height: 1536)], format: "Manga", preference: .spread), .spread)
+        XCTAssertEqual(ReaderLogic.defaultMode(pages: [page(width: 1024, height: 1536)], format: "Manga", preference: .paged), .paged)
     }
 
     func testClampPage() {

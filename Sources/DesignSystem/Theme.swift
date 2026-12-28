@@ -1,5 +1,16 @@
 import SwiftUI
 
+enum AppColor {
+    static let background = Color(.systemBackground)
+    static let surface = Color(.secondarySystemBackground)
+    static let textPrimary = Color.primary
+    static let textSecondary = Color.secondary
+    static let accent = Color.accentColor
+    static let success = Color.green
+    static let warning = Color.orange
+    static let danger = Color.red
+}
+
 enum Spacing {
     static let s: CGFloat = 8
     static let m: CGFloat = 12
@@ -14,7 +25,10 @@ enum Layout {
         return Array(repeating: GridItem(.flexible(), spacing: spacing, alignment: .top), count: count)
     }
 
-    static let coverCornerRadius: CGFloat = 14
+    static let radiusS: CGFloat = 8
+    static let radiusM: CGFloat = 12
+    static let radiusL: CGFloat = 16
+    static let coverCornerRadius: CGFloat = 16
     static let coverAspect: CGFloat = 2.0 / 3.0
 }
 

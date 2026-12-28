@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import Combine
 import Kingfisher
 
@@ -7,6 +8,7 @@ struct ReaderView: View {
     let mangaID: String
     let mangaTitle: String
     let coverURL: String?
+    let format: String?
 
     @Environment(AppSettings.self) private var settings
     @Environment(LibraryStore.self) private var store
@@ -28,21 +30,22 @@ struct ReaderView: View {
 
     private let timer = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
 
-    init(chapterID: String, mangaID: String, mangaTitle: String, coverURL: String?) {
+    init(chapterID: String, mangaID: String, mangaTitle: String, coverURL: String?, format: String? = nil) {
         self.chapterID = chapterID
         self.mangaID = mangaID
         self.mangaTitle = mangaTitle
         self.coverURL = coverURL
+        self.format = format
         _currentChapterID = State(initialValue: chapterID)
     }
 
     var body: some View {
         GeometryReader { geo in
             let spread = settings.readerMode == .spread && geo.size.width >= 700 && geo.size.width > geo.size.height
-            let mode = vm.mode(settings: settings, format: nil, isWideLandscape: spread)
+            let mode = vm.mode(settings: settings, format: format, isWideLandscape: spread)
 
             ZStack {
-                Color(.systemBackground).ignoresSafeArea()
+                AppColor.background.ignoresSafeArea()
 
                 if vm.isLoading {
                     ProgressView().controlSize(.large)
@@ -73,6 +76,12 @@ struct ReaderView: View {
         }
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
+        .onAppear {
+            UIApplication.shared.isIdleTimerDisabled = true
+        }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
+        }
         .task {
             vm.configure(baseURL: settings.apiBaseURL)
             await load(currentChapterID)
@@ -84,7 +93,7 @@ struct ReaderView: View {
             // auto-scroll ditangani di dalam ScrollViewReader
         }
         .sheet(isPresented: $showSettings) {
-            ReaderSettingsSheet()
+            ReaderSettingsSheet(format: format)
         }
         .sheet(isPresented: $showChapters) {
             ReaderChapterListSheet(mangaID: mangaID, currentChapterID: currentChapterID) { selected in
@@ -136,9 +145,6 @@ struct ReaderView: View {
         guard let newValue, let index = vm.pages.firstIndex(where: { $0.url == newValue }) else { return }
         vm.onPageVisible(index, offset: 0, store: store)
         recomputeAutoOffset()
-        if index == vm.pages.count - 1 {
-            handleEnd()
-        }
     }
 
     private func tickAutoScroll(proxy: ScrollViewProxy, width: CGFloat) {
@@ -172,7 +178,7 @@ struct ReaderView: View {
                 ForEach(Array(units.enumerated()), id: \.offset) { unitIndex, unit in
                     HStack(spacing: 0) {
                         ForEach(unit) { page in
-                            pageView(page, width: spread ? geo.size.width / 2 : geo.size.width, height: geo.size.height)
+                            pageView(page, width: spread ? geo.size.width / 2 : geo.size.width, height: geo.size.height, fill: settings.pageWidth == .fill)
                         }
                     }
                     .frame(width: geo.size.width, height: geo.size.height)
@@ -195,9 +201,6 @@ struct ReaderView: View {
             let perUnit = spread ? 2 : 1
             let index = newValue * perUnit
             vm.onPageVisible(index, offset: 0, store: store)
-            if index >= vm.pages.count - 1 {
-                handleEnd()
-            }
         }
     }
 
@@ -217,11 +220,12 @@ struct ReaderView: View {
         return result
     }
 
-    private func pageView(_ page: PageImage, width: CGFloat, height: CGFloat) -> some View {
+    private func pageView(_ page: PageImage, width: CGFloat, height: CGFloat, fill: Bool = false) -> some View {
         PageImageView(
             page: page,
             state: vm.state(for: page.url),
             attempt: vm.attempts[page.url] ?? 0,
+            fill: fill,
             onSuccess: { vm.imageSucceeded(page.url) },
             onFailure: { error in vm.imageFailed(page.url, error: error) },
             onRetry: { vm.retry(page.url) }
@@ -253,6 +257,10 @@ struct ReaderView: View {
             }
         }
         .padding(Spacing.xl)
+        .onAppear {
+            vm.completeCurrent(store: store)
+            handleEnd()
+        }
     }
 
     // MARK: - Chrome
@@ -413,9 +421,12 @@ struct PageImageView: View {
     let page: PageImage
     let state: ImageState
     let attempt: Int
+    var fill: Bool = false
     let onSuccess: () -> Void
     let onFailure: (Error) -> Void
     let onRetry: () -> Void
+
+    private var contentMode: ContentMode { fill ? .fill : .fit }
 
     var body: some View {
         ZStack {
@@ -423,7 +434,8 @@ struct PageImageView: View {
                 if let image = UIImage(contentsOfFile: page.url.path) {
                     Image(uiImage: image)
                         .resizable()
-                        .aspectRatio(contentMode: .fit)
+                        .aspectRatio(contentMode: contentMode)
+                        .clipped()
                 } else {
                     failureView(.notFound)
                 }
@@ -440,25 +452,26 @@ struct PageImageView: View {
                         .onSuccess { _ in onSuccess() }
                         .onFailure { error in onFailure(error) }
                         .resizable()
-                        .aspectRatio(contentMode: .fit)
+                        .aspectRatio(contentMode: contentMode)
+                        .clipped()
                         .id("\(page.url.absoluteString)-\(attempt)")
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.secondarySystemBackground).opacity(0.25))
+        .background(AppColor.surface.opacity(0.25))
     }
 
     private var loadingPlaceholder: some View {
         ZStack {
-            Color(.secondarySystemBackground).opacity(0.35)
+            AppColor.surface.opacity(0.35)
             ProgressView()
         }
     }
 
     private func failureView(_ failure: ImageFailure) -> some View {
         ZStack {
-            Color(.secondarySystemBackground).opacity(0.5)
+            AppColor.surface.opacity(0.5)
             VStack(spacing: Spacing.s) {
                 Image(systemName: "exclamationmark.triangle")
                     .font(.title2)

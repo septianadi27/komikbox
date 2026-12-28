@@ -136,7 +136,13 @@ final class DownloadManager {
         let dir = downloadsRoot
             .appendingPathComponent(item.mangaID, isDirectory: true)
             .appendingPathComponent(chapterID, isDirectory: true)
-        return pageFiles(in: dir).map { PageImage(url: $0, width: 0, height: 0) }
+        let widths = item.pageWidths ?? []
+        let heights = item.pageHeights ?? []
+        return pageFiles(in: dir).enumerated().map { index, url in
+            let w = index < widths.count ? widths[index] : 0
+            let h = index < heights.count ? heights[index] : 0
+            return PageImage(url: url, width: w, height: h)
+        }
     }
 
     func localURL(for chapterID: String, pageIndex: Int) -> URL? {
@@ -213,6 +219,8 @@ final class DownloadManager {
             }
 
             item.localPath = "\(item.mangaID)/\(chapterID)"
+            item.pageWidths = pages.map { $0.width }
+            item.pageHeights = pages.map { $0.height }
             item.state = .done
             item.downloadedAt = Date()
             progress[chapterID] = nil

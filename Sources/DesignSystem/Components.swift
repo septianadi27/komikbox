@@ -13,7 +13,7 @@ struct RemoteImage: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                Color(.secondarySystemBackground)
+                AppColor.surface
                 content(size: geo.size)
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -146,9 +146,9 @@ struct FilterChip: View {
                 .font(.subheadline)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .foregroundStyle(isOn ? Color(.systemBackground) : .primary)
+                .foregroundStyle(isOn ? AppColor.background : .primary)
                 .background(
-                    Capsule().fill(isOn ? Color.accentColor : Color(.secondarySystemBackground))
+                    Capsule().fill(isOn ? Color.accentColor : AppColor.surface)
                 )
         }
         .buttonStyle(.plain)
@@ -230,7 +230,7 @@ struct TypeChip: View {
             .font(.caption2.weight(.medium))
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background(Capsule().fill(Color(.secondarySystemBackground)))
+            .background(Capsule().fill(AppColor.surface))
             .foregroundStyle(.secondary)
     }
 }
@@ -243,7 +243,7 @@ struct CoverThumb: View {
     var body: some View {
         RemoteImage(url: url)
             .frame(width: width, height: height)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Layout.radiusS, style: .continuous))
     }
 }
 
@@ -282,7 +282,7 @@ struct HeroCard: View {
             .padding(14)
         }
         .frame(height: 210)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Layout.radiusL, style: .continuous))
     }
 }
 

@@ -15,7 +15,7 @@ struct HomeView: View {
                     LazyVStack(alignment: .leading, spacing: Spacing.l) {
                         if vm.isOffline {
                             OfflineBanner()
-                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                                .clipShape(RoundedRectangle(cornerRadius: Layout.radiusS))
                         }
 
                         if let message = vm.errorMessage, vm.recommendations.isEmpty, vm.hero.isEmpty {
@@ -125,8 +125,8 @@ struct HomeView: View {
         }
         .padding(Spacing.m)
         .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color(.secondarySystemBackground))
+            RoundedRectangle(cornerRadius: Layout.radiusM, style: .continuous)
+                .fill(AppColor.surface)
         )
     }
 

@@ -1,8 +1,15 @@
 import SwiftUI
 
 struct ReaderSettingsSheet: View {
+    var format: String? = nil
+
     @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
+
+    private var isLockedToScroll: Bool {
+        let fmt = (format ?? "").lowercased()
+        return fmt.contains("manhwa") || fmt.contains("manhua")
+    }
 
     var body: some View {
         @Bindable var s = settings
@@ -16,9 +23,16 @@ struct ReaderSettingsSheet: View {
                         }
                     }
                     .pickerStyle(.segmented)
-                    Text("Format Manhwa/Manhua default Gulir; bisa diganti di sini.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    .disabled(isLockedToScroll)
+                    if isLockedToScroll {
+                        Label("Komik format Manhwa/Manhua hanya bisa dibaca mode Gulir.", systemImage: "lock.fill")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text("Format Manhwa/Manhua default Gulir.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
 
                 Section("Lebar halaman") {

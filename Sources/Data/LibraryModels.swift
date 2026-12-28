@@ -99,6 +99,8 @@ final class DownloadedChapter {
     var stateRaw: String
     var siblingChapterNumbers: [Int]
     var orderedChapterIDs: [String]
+    var pageWidths: [Int]?
+    var pageHeights: [Int]?
     var downloadedAt: Date
 
     init(
@@ -113,6 +115,8 @@ final class DownloadedChapter {
         state: DownloadState = .queued,
         siblingChapterNumbers: [Int] = [],
         orderedChapterIDs: [String] = [],
+        pageWidths: [Int]? = nil,
+        pageHeights: [Int]? = nil,
         downloadedAt: Date = Date()
     ) {
         self.chapterID = chapterID
@@ -126,6 +130,8 @@ final class DownloadedChapter {
         self.stateRaw = state.rawValue
         self.siblingChapterNumbers = siblingChapterNumbers
         self.orderedChapterIDs = orderedChapterIDs
+        self.pageWidths = pageWidths
+        self.pageHeights = pageHeights
         self.downloadedAt = downloadedAt
     }
 

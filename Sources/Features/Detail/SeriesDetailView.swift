@@ -80,7 +80,7 @@ struct SeriesDetailView: View {
         HStack(alignment: .top, spacing: Spacing.l) {
             RemoteImage(url: vm.detail?.coverURL ?? URL(string: coverURL ?? ""))
                 .frame(width: 110, height: 165)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: Layout.radiusL, style: .continuous))
 
             VStack(alignment: .leading, spacing: Spacing.s) {
                 Text(vm.detail?.title ?? title ?? "")
@@ -104,17 +104,14 @@ struct SeriesDetailView: View {
                             chapterID: chapter.chapterID,
                             mangaID: mangaID,
                             mangaTitle: vm.detail?.title ?? title ?? "",
-                            coverURL: vm.detail?.coverURL?.absoluteString ?? coverURL
+                            coverURL: vm.detail?.coverURL?.absoluteString ?? coverURL,
+                            format: vm.detail?.taxonomy?["Format"]?.first?.name
                         )
                     } label: {
                         Label(vm.progressByChapter.isEmpty ? "Mulai baca" : "Lanjutkan", systemImage: "book")
                             .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 8)
-                            .background(Capsule().fill(Color.accentColor))
-                            .foregroundStyle(Color(.systemBackground))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.borderedProminent)
                 }
 
                 Button {
@@ -154,8 +151,8 @@ struct SeriesDetailView: View {
         }
         .padding(Spacing.m)
         .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color(.secondarySystemBackground))
+            RoundedRectangle(cornerRadius: Layout.radiusL, style: .continuous)
+                .fill(AppColor.surface)
         )
     }
 
@@ -182,7 +179,7 @@ struct SeriesDetailView: View {
                                 .font(.caption)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
-                                .background(Capsule().fill(Color(.secondarySystemBackground)))
+                                .background(Capsule().fill(AppColor.surface))
                         }
                     }
                 }
@@ -264,7 +261,8 @@ struct SeriesDetailView: View {
                     chapterID: chapter.chapterID,
                     mangaID: mangaID,
                     mangaTitle: vm.detail?.title ?? title ?? "",
-                    coverURL: vm.detail?.coverURL?.absoluteString ?? coverURL
+                    coverURL: vm.detail?.coverURL?.absoluteString ?? coverURL,
+                    format: vm.detail?.taxonomy?["Format"]?.first?.name
                 )
             } label: {
                 VStack(alignment: .leading, spacing: 2) {

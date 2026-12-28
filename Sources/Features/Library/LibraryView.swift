@@ -80,7 +80,7 @@ struct LibraryView: View {
                 HStack(spacing: Spacing.m) {
                     RemoteImage(url: URL(string: item.coverURL ?? ""))
                         .frame(width: 44, height: 66)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: Layout.radiusS, style: .continuous))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.title)
                             .font(.subheadline.weight(.semibold))
@@ -185,7 +185,7 @@ struct LibraryView: View {
                 HStack(spacing: Spacing.m) {
                     RemoteImage(url: URL(string: item.coverURL ?? ""))
                         .frame(width: 40, height: 60)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: Layout.radiusS, style: .continuous))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.mangaTitle)
                             .font(.subheadline.weight(.semibold))

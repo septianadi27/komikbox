@@ -29,10 +29,9 @@ struct OnboardingView: View {
                 Text("Mulai")
                     .font(.headline)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(Capsule().fill(Color.accentColor))
-                    .foregroundStyle(Color(.systemBackground))
             }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
             .padding(.horizontal, Spacing.l)
             .padding(.bottom, Spacing.xl)
         }

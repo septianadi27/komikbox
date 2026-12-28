@@ -21,6 +21,11 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section("Baca") {
+                    Picker("Kualitas gambar (baca & unduh)", selection: $s.downloadQuality) {
+                        ForEach(DownloadQuality.allCases) { quality in
+                            Text(quality.label).tag(quality)
+                        }
+                    }
                     Picker("Mode baca", selection: $s.readerMode) {
                         ForEach(ReaderModePreference.allCases) { mode in
                             Text(mode.label).tag(mode)
@@ -48,11 +53,6 @@ struct SettingsView: View {
                 }
 
                 Section("Unduhan") {
-                    Picker("Kualitas gambar", selection: $s.downloadQuality) {
-                        ForEach(DownloadQuality.allCases) { quality in
-                            Text(quality.label).tag(quality)
-                        }
-                    }
                     HStack {
                         Text("Pemakaian")
                         Spacer()

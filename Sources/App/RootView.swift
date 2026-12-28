@@ -6,17 +6,13 @@ struct RootView: View {
     @Environment(DownloadManager.self) private var downloads
 
     @State private var selection = 0
-    @State private var showOnboarding = false
     @State private var badge = 0
 
     var body: some View {
         Group {
-            if showOnboarding {
+            if !settings.hasOnboarded {
                 OnboardingView {
                     settings.hasOnboarded = true
-                    withAnimation {
-                        showOnboarding = false
-                    }
                 }
             } else {
                 TabView(selection: $selection) {
@@ -38,7 +34,6 @@ struct RootView: View {
         }
         .preferredColorScheme(settings.themeMode.colorScheme)
         .onAppear {
-            showOnboarding = !settings.hasOnboarded
             downloads.configure(baseURL: settings.apiBaseURL)
             badge = store.badgeCount()
         }

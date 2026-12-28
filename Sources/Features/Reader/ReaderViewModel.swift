@@ -4,9 +4,11 @@ import Kingfisher
 
 enum ReaderLogic {
     static func defaultMode(pages: [PageImage], format: String?, preference: ReaderMode?) -> ReaderMode {
-        if let preference { return preference }
         let fmt = (format ?? "").lowercased()
+        // Situs mengunci Manhwa/Manhua ke mode Gulir.
         if fmt.contains("manhwa") || fmt.contains("manhua") { return .scroll }
+        if let preference { return preference }
+        _ = fmt
         if let first = pages.first, first.width > 0, first.height > 0 {
             let ratio = Double(first.height) / Double(first.width)
             return ratio >= 2.2 ? .scroll : .paged
@@ -175,10 +177,13 @@ final class ReaderViewModel {
             nextChapterID: nextChapterID
         )
 
-        if !pages.isEmpty, pageIndex >= pages.count - 1, !markedCompleted {
-            markedCompleted = true
-            store.markCompleted(chapterID: cid)
-        }
+    }
+
+    /// Tandai chapter selesai saat kartu akhir chapter benar-benar tampil.
+    func completeCurrent(store: LibraryStore) {
+        guard !markedCompleted, let cid = currentChapterID else { return }
+        markedCompleted = true
+        store.markCompleted(chapterID: cid)
     }
 
     func mode(settings: AppSettings, format: String?, isWideLandscape: Bool) -> ReaderMode {
