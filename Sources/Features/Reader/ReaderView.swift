@@ -437,10 +437,10 @@ struct PageImageView: View {
                         .fade(duration: 0.15)
                         .cacheOriginalImage()
                         .cancelOnDisappear(true)
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
                         .onSuccess { _ in onSuccess() }
                         .onFailure { error in onFailure(error) }
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
                         .id("\(page.url.absoluteString)-\(attempt)")
                 }
             }
