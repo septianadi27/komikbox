@@ -232,7 +232,7 @@ struct HomeView: View {
                         NavigationLink {
                             SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
                         } label: {
-                            CoverCard(title: card.title, coverURL: card.coverURL)
+                            CoverCard(title: card.title, coverURL: card.coverURL, rating: card.userRate)
                                 .frame(width: 112)
                         }
                         .buttonStyle(.plain)
@@ -256,13 +256,12 @@ struct HomeView: View {
                             CoverCard(
                                 title: card.title,
                                 coverURL: card.coverURL,
-                                subtitle: card.latestChapterNumber.map { "Ch. \(Formatters.chapter($0))" }
+                                subtitle: card.latestChapterNumber.map { "Ch. \(Formatters.chapter($0))" },
+                                rating: card.userRate,
+                                topLeftText: "\(index + 1)",
+                                topLeftIcon: Ph.trophy
                             )
                             .frame(width: 112)
-                            .overlay(alignment: .topLeading) {
-                                BadgeView(text: "\(index + 1)", icon: Ph.trophy, tint: AppColor.accent, filled: true)
-                                    .padding(6)
-                            }
                         }
                         .buttonStyle(.plain)
                     }

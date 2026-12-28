@@ -84,6 +84,18 @@ struct SeriesDetailView: View {
             RemoteImage(url: vm.detail?.coverURL ?? URL(string: coverURL ?? ""))
                 .frame(width: 110, height: 165)
                 .clipShape(RoundedRectangle(cornerRadius: Layout.radiusL, style: .continuous))
+                .overlay(alignment: .topTrailing) {
+                    if let rate = vm.detail?.userRate, rate > 0 {
+                        CoverRatingBadge(rate: rate)
+                            .padding(4)
+                    }
+                }
+                .overlay(alignment: .topLeading) {
+                    if let rank = vm.detail?.rank {
+                        BadgeView(text: "#\(rank)", icon: Ph.trophy, tint: AppColor.accent, filled: true)
+                            .padding(4)
+                    }
+                }
 
             VStack(alignment: .leading, spacing: Spacing.s) {
                 Text(vm.detail?.title ?? title ?? "")
@@ -275,7 +287,7 @@ struct SeriesDetailView: View {
                             NavigationLink {
                                 SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
                             } label: {
-                                CoverCard(title: card.title, coverURL: card.coverURL, subtitle: card.latestChapterNumber.map { "Ch. \(Formatters.chapter($0))" })
+                                CoverCard(title: card.title, coverURL: card.coverURL, subtitle: card.latestChapterNumber.map { "Ch. \(Formatters.chapter($0))" }, rating: card.userRate)
                                     .frame(width: 104)
                             }
                             .buttonStyle(.plain)

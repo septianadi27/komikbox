@@ -92,6 +92,10 @@ struct CoverCard: View {
     let title: String
     let coverURL: URL?
     var subtitle: String? = nil
+    var rating: Double? = nil
+    var topLeftText: String? = nil
+    var topLeftIcon: Ph? = nil
+    var topLeftTint: Color = AppColor.accent
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -101,6 +105,18 @@ struct CoverCard: View {
                     RemoteImage(url: coverURL)
                 }
                 .clipShape(RoundedRectangle(cornerRadius: Layout.coverCornerRadius, style: .continuous))
+                .overlay(alignment: .topTrailing) {
+                    if let rating, rating > 0 {
+                        CoverRatingBadge(rate: rating)
+                            .padding(5)
+                    }
+                }
+                .overlay(alignment: .topLeading) {
+                    if let topLeftText, !topLeftText.isEmpty {
+                        BadgeView(text: topLeftText, icon: topLeftIcon, tint: topLeftTint, filled: true)
+                            .padding(5)
+                    }
+                }
             Text(title)
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.primary)
@@ -242,6 +258,23 @@ struct TypeChip: View {
     }
 }
 
+struct CoverRatingBadge: View {
+    let rate: Double
+    var compact: Bool = false
+
+    var body: some View {
+        HStack(spacing: 2) {
+            PIcon(icon: Ph.star, weight: .fill, color: .yellow, size: compact ? 8 : 10)
+            Text(String(format: "%.1f", rate))
+                .font(.system(size: compact ? 9 : 11, weight: .semibold))
+                .foregroundStyle(.white)
+        }
+        .padding(.horizontal, compact ? 4 : 6)
+        .padding(.vertical, compact ? 2 : 3)
+        .background(Capsule().fill(Color.black.opacity(0.62)))
+    }
+}
+
 struct BadgeView: View {
     let text: String
     var icon: Ph? = nil
@@ -291,6 +324,16 @@ struct HeroCard: View {
                 startPoint: .center,
                 endPoint: .bottom
             )
+            if let badge = card.badgeText, !badge.isEmpty {
+                VStack {
+                    HStack {
+                        BadgeView(text: badge, icon: Ph.sparkle, tint: .orange, filled: true)
+                        Spacer()
+                    }
+                    Spacer()
+                }
+                .padding(10)
+            }
             if let rate = card.userRate, rate > 0 {
                 VStack {
                     HStack {
@@ -326,17 +369,6 @@ struct HeroCard: View {
                         .padding(.vertical, 2)
                         .background(Capsule().fill(Color.white.opacity(0.22)))
                     }
-                    if let badge = card.badgeText, !badge.isEmpty {
-                        HStack(spacing: 3) {
-                            PIcon(icon: Ph.sparkle, weight: .fill, color: .white, size: 10)
-                            Text(badge)
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(.white)
-                        }
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Capsule().fill(Color.orange.opacity(0.85)))
-                    }
                     if let latest = card.latestChapterNumber {
                         Text("Chapter \(Formatters.chapter(latest))")
                             .font(.caption2)
@@ -360,15 +392,23 @@ struct MangaRow: View {
         HStack(alignment: .top, spacing: 12) {
             ZStack(alignment: .topLeading) {
                 CoverThumb(url: card.coverURL, width: 64, height: 96)
-                if let position {
-                    Text("\(position)")
-                        .font(.caption2.bold())
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 2)
-                        .background(Capsule().fill(Color.black.opacity(0.75)))
-                        .foregroundStyle(.white)
-                        .padding(4)
+                    .overlay(alignment: .topTrailing) {
+                        if let rate = card.userRate, rate > 0 {
+                            CoverRatingBadge(rate: rate, compact: true)
+                                .padding(3)
+                        }
+                    }
+                VStack(alignment: .leading, spacing: 2) {
+                    if let position {
+                        BadgeView(text: "\(position)", icon: Ph.trophy, tint: AppColor.accent, filled: true)
+                    } else if let rank = card.rank {
+                        BadgeView(text: "#\(rank)", icon: Ph.trophy, tint: AppColor.accent, filled: true)
+                    }
+                    if let badge = card.badgeText, !badge.isEmpty {
+                        BadgeView(text: badge, icon: Ph.sparkle, tint: .orange, filled: true)
+                    }
                 }
+                .padding(3)
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(card.title)
@@ -387,22 +427,10 @@ struct MangaRow: View {
                     }
                 }
                 HStack(spacing: 10) {
-                    if let rank = card.rank {
-                        HStack(spacing: 2) {
-                            PIcon(icon: Ph.trophy, color: AppColor.textSecondary, size: 11)
-                            Text("#\(rank)")
-                        }
-                    }
                     if let views = card.viewCount {
                         HStack(spacing: 2) {
                             PIcon(icon: Ph.eye, color: AppColor.textSecondary, size: 11)
                             Text(Formatters.compact(views))
-                        }
-                    }
-                    if let rate = card.userRate, rate > 0 {
-                        HStack(spacing: 2) {
-                            PIcon(icon: Ph.star, color: AppColor.textSecondary, size: 11)
-                            Text(String(format: "%.1f", rate))
                         }
                     }
                 }
