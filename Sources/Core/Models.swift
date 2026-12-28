@@ -60,6 +60,7 @@ struct MangaCard: Codable, Hashable, Identifiable {
     let mangaID: String
     let title: String
     let alternativeTitle: String?
+    let badgeText: String?
     let description: String?
     let status: Int?
     let releaseYear: String?
@@ -84,6 +85,7 @@ struct MangaCard: Codable, Hashable, Identifiable {
         case mangaID = "manga_id"
         case title
         case alternativeTitle = "alternative_title"
+        case badgeText = "badge_text"
         case description
         case status
         case releaseYear = "release_year"
