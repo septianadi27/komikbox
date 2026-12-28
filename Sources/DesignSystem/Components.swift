@@ -11,24 +11,63 @@ struct RemoteImage: View {
     @State private var attempt = 0
 
     var body: some View {
-        ZStack {
-            if let url {
+        GeometryReader { geo in
+            ZStack {
+                Color(.secondarySystemBackground)
+                content(size: geo.size)
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+            .clipped()
+        }
+        .onChange(of: monitor.reconnectCount) { _, _ in
+            retry()
+        }
+    }
+
+    @ViewBuilder
+    private func content(size: CGSize) -> some View {
+        if let url {
+            if let failure {
+                failureContent(failure)
+            } else {
                 KFImage(url)
-                    .placeholder { placeholder(showProgress: true) }
+                    .placeholder {
+                        ProgressView()
+                    }
                     .fade(duration: 0.15)
                     .cacheOriginalImage()
-                    .onSuccess { _ in failure = nil }
+                    .onSuccess { _ in
+                        failure = nil
+                    }
                     .onFailure { error in
                         failure = ImageFailure.classify(error)
                     }
                     .resizable()
                     .scaledToFill()
+                    .frame(width: size.width, height: size.height)
+                    .clipped()
                     .id("\(url.absoluteString)-\(attempt)")
-            } else {
-                placeholder(showProgress: false, message: ImageFailure.invalid.message)
             }
+        } else {
+            failureContent(.invalid)
         }
-        .onChange(of: monitor.reconnectCount) { _, _ in
+    }
+
+    private func failureContent(_ failure: ImageFailure) -> some View {
+        VStack(spacing: 4) {
+            Image(systemName: "photo")
+                .foregroundStyle(.tertiary)
+            Text(failure.message)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .padding(.horizontal, 4)
+        }
+        .padding(4)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .onTapGesture {
             retry()
         }
     }
@@ -41,35 +80,6 @@ struct RemoteImage: View {
         failure = nil
         attempt += 1
     }
-
-    @ViewBuilder
-    private func placeholder(showProgress: Bool, message: String? = nil) -> some View {
-        ZStack {
-            Color(.secondarySystemBackground)
-            VStack(spacing: 6) {
-                if showProgress {
-                    ProgressView()
-                } else {
-                    Image(systemName: "photo")
-                        .foregroundStyle(.tertiary)
-                    if let text = message ?? failure?.message {
-                        Text(text)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                            .lineLimit(2)
-                            .padding(.horizontal, 4)
-                    }
-                    if failure != nil {
-                        Button(Strings.Common.retry) { retry() }
-                            .font(.caption2.bold())
-                            .buttonStyle(.borderless)
-                    }
-                }
-            }
-            .padding(4)
-        }
-    }
 }
 
 // MARK: - CoverCard
@@ -81,8 +91,12 @@ struct CoverCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            RemoteImage(url: coverURL)
-                .coverStyle()
+            Color.clear
+                .aspectRatio(Layout.coverAspect, contentMode: .fit)
+                .overlay {
+                    RemoteImage(url: coverURL)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: Layout.coverCornerRadius, style: .continuous))
             Text(title)
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.primary)
