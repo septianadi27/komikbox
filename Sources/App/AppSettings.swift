@@ -105,6 +105,34 @@ enum PageWidth: String, CaseIterable, Identifiable {
     }
 }
 
+enum ReadingBackground: String, CaseIterable, Identifiable {
+    case system, black, white, sepia
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .system: return "Ikut tema"
+        case .black: return "Hitam"
+        case .white: return "Putih"
+        case .sepia: return "Sepia"
+        }
+    }
+}
+
+enum ReadingDirection: String, CaseIterable, Identifiable {
+    case ltr, rtl
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .ltr: return "Kiri ke kanan"
+        case .rtl: return "Kanan ke kiri"
+        }
+    }
+}
+
 enum ScrollSpeed: String, CaseIterable, Identifiable {
     case slow, normal, fast, ultra
 
@@ -144,6 +172,9 @@ final class AppSettings {
         static let autoNext = "settings.autoNext"
         static let autoNextDelay = "settings.autoNextDelay"
         static let hasOnboarded = "settings.hasOnboarded"
+        static let readingBackground = "settings.readingBackground"
+        static let readingDirection = "settings.readingDirection"
+        static let pinchZoom = "settings.pinchZoom"
     }
 
     private let defaults = UserDefaults.standard
@@ -157,6 +188,9 @@ final class AppSettings {
     var autoNext: Bool { didSet { defaults.set(autoNext, forKey: Keys.autoNext) } }
     var autoNextDelay: Int { didSet { defaults.set(autoNextDelay, forKey: Keys.autoNextDelay) } }
     var hasOnboarded: Bool { didSet { defaults.set(hasOnboarded, forKey: Keys.hasOnboarded) } }
+    var readingBackground: ReadingBackground { didSet { defaults.set(readingBackground.rawValue, forKey: Keys.readingBackground) } }
+    var readingDirection: ReadingDirection { didSet { defaults.set(readingDirection.rawValue, forKey: Keys.readingDirection) } }
+    var pinchZoom: Bool { didSet { defaults.set(pinchZoom, forKey: Keys.pinchZoom) } }
 
     init() {
         let d = UserDefaults.standard
@@ -170,6 +204,9 @@ final class AppSettings {
         autoNext = d.object(forKey: Keys.autoNext) as? Bool ?? true
         autoNextDelay = d.object(forKey: Keys.autoNextDelay) as? Int ?? 3
         hasOnboarded = d.bool(forKey: Keys.hasOnboarded)
+        readingBackground = ReadingBackground(rawValue: d.string(forKey: Keys.readingBackground) ?? "") ?? .system
+        readingDirection = ReadingDirection(rawValue: d.string(forKey: Keys.readingDirection) ?? "") ?? .ltr
+        pinchZoom = d.object(forKey: Keys.pinchZoom) as? Bool ?? true
     }
 
     var apiBaseURL: URL {

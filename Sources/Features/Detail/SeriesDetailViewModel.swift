@@ -12,6 +12,7 @@ final class SeriesDetailViewModel {
     var isLoading = false
     var errorMessage: String?
     var chapterFilter: String = ""
+    var chapterOrderAscending = false
 
     private var api = APIClient()
     private var baseURL: URL?
@@ -56,10 +57,19 @@ final class SeriesDetailViewModel {
         progressByChapter = map
     }
 
+    var authors: [String] {
+        (detail?.taxonomy?["Author"] ?? []).compactMap { $0.name }
+    }
+
+    var artists: [String] {
+        (detail?.taxonomy?["Artist"] ?? []).compactMap { $0.name }
+    }
+
     var filteredChapters: [ChapterSummary] {
         let key = chapterFilter.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !key.isEmpty else { return chapters }
-        return chapters.filter { "\($0.chapterNumber)".contains(key) }
+        let base = chapterOrderAscending ? chapters.reversed() : chapters
+        guard !key.isEmpty else { return Array(base) }
+        return base.filter { "\($0.chapterNumber)".contains(key) }
     }
 
     /// Chapter untuk tombol "Lanjutkan / Mulai baca".

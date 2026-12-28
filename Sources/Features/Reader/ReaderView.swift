@@ -1,8 +1,14 @@
 import SwiftUI
-import PhosphorSwift
 import UIKit
-import Combine
 import Kingfisher
+import PhosphorSwift
+
+private struct PageFrameKey: PreferenceKey {
+    static var defaultValue: [Int: CGRect] = [:]
+    static func reduce(value: inout [Int: CGRect], nextValue: () -> [Int: CGRect]) {
+        value.merge(nextValue()) { _, new in new }
+    }
+}
 
 struct ReaderView: View {
     let chapterID: String
@@ -15,6 +21,7 @@ struct ReaderView: View {
     @Environment(LibraryStore.self) private var store
     @Environment(DownloadManager.self) private var downloads
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var vm = ReaderViewModel()
     @State private var monitor = NetworkMonitor.shared
@@ -28,8 +35,10 @@ struct ReaderView: View {
     @State private var autoOffset: Double = 0
     @State private var lastWidth: CGFloat = 390
     @State private var endHandled = false
-
-    private let timer = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
+    @State private var zoomScale: CGFloat = 1
+    @State private var persistTask: Task<Void, Never>?
+    @State private var jumpTick = 0
+    @State private var didRestorePosition = false
 
     init(chapterID: String, mangaID: String, mangaTitle: String, coverURL: String?, format: String? = nil) {
         self.chapterID = chapterID
@@ -40,13 +49,22 @@ struct ReaderView: View {
         _currentChapterID = State(initialValue: chapterID)
     }
 
+    private var readerBackground: Color {
+        switch settings.readingBackground {
+        case .system: return AppColor.background
+        case .black: return .black
+        case .white: return .white
+        case .sepia: return Color(red: 0.96, green: 0.93, blue: 0.85)
+        }
+    }
+
     var body: some View {
         GeometryReader { geo in
             let spread = settings.readerMode == .spread && geo.size.width >= 700 && geo.size.width > geo.size.height
             let mode = vm.mode(settings: settings, format: format, isWideLandscape: spread)
 
             ZStack {
-                AppColor.background.ignoresSafeArea()
+                readerBackground.ignoresSafeArea()
 
                 if vm.isLoading {
                     ProgressView().controlSize(.large)
@@ -82,6 +100,8 @@ struct ReaderView: View {
         }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
+            persistTask?.cancel()
+            vm.persistProgress(store: store)
         }
         .task {
             vm.configure(baseURL: settings.apiBaseURL)
@@ -90,9 +110,8 @@ struct ReaderView: View {
         .onChange(of: monitor.reconnectCount) { _, _ in
             vm.retryFailedImages()
         }
-        .onReceive(timer) { _ in
-            // auto-scroll ditangani di dalam ScrollViewReader
-        }
+        .sensoryFeedback(.selection, trigger: autoScrollOn)
+        .sensoryFeedback(.selection, trigger: currentChapterID)
         .sheet(isPresented: $showSettings) {
             ReaderSettingsSheet(format: format)
         }
@@ -102,8 +121,6 @@ struct ReaderView: View {
             }
         }
     }
-
-    // MARK: - Content
 
     @ViewBuilder
     private func content(geo: GeometryProxy, mode: ReaderMode) -> some View {
@@ -123,29 +140,100 @@ struct ReaderView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    ForEach(Array(vm.pages.enumerated()), id: \.element.id) { _, page in
+                    ForEach(Array(vm.pages.enumerated()), id: \.element.id) { index, page in
                         pageView(page, width: width, height: pageHeight(page, width: width))
                             .id(page.url)
+                            .background(
+                                GeometryReader { g in
+                                    Color.clear.preference(
+                                        key: PageFrameKey.self,
+                                        value: [index: g.frame(in: .named("readerScroll"))]
+                                    )
+                                }
+                            )
                     }
                     endCard
+                        .id("endCard")
+                        .background(
+                            GeometryReader { g in
+                                Color.clear.preference(
+                                    key: PageFrameKey.self,
+                                    value: [vm.pages.count: g.frame(in: .named("readerScroll"))]
+                                )
+                            }
+                        )
                 }
                 .scrollTargetLayout()
             }
+            .coordinateSpace(name: "readerScroll")
             .scrollPosition(id: $scrollID)
-            .onChange(of: scrollID) { _, newValue in
-                handleScrollChange(newValue)
+            .onPreferenceChange(PageFrameKey.self) { frames in
+                handleFrames(frames)
             }
-            .onReceive(timer) { _ in
-                guard autoScrollOn, !vm.pages.isEmpty else { return }
-                tickAutoScroll(proxy: proxy, width: width)
+            .onChange(of: scrollID) { _, _ in
+                recomputeAutoOffset()
+            }
+            .onChange(of: vm.pages) { _, newPages in
+                restorePositionIfNeeded(proxy: proxy, pages: newPages)
+            }
+            .onChange(of: jumpTick) { _, _ in
+                withAnimation(.easeInOut(duration: 0.25)) {
+                    proxy.scrollTo("endCard", anchor: .top)
+                }
+            }
+            .task(id: autoScrollOn) {
+                guard autoScrollOn else { return }
+                while autoScrollOn && !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: 100_000_000)
+                    if Task.isCancelled || !autoScrollOn { break }
+                    tickAutoScroll(proxy: proxy, width: width)
+                }
+            }
+            .onAppear {
+                restorePositionIfNeeded(proxy: proxy, pages: vm.pages)
             }
         }
     }
 
-    private func handleScrollChange(_ newValue: URL?) {
-        guard let newValue, let index = vm.pages.firstIndex(where: { $0.url == newValue }) else { return }
-        vm.onPageVisible(index, offset: 0, store: store)
-        recomputeAutoOffset()
+    private func restorePositionIfNeeded(proxy: ScrollViewProxy, pages: [PageImage]) {
+        guard !didRestorePosition, !pages.isEmpty, pages.indices.contains(vm.pageIndex) else { return }
+        didRestorePosition = true
+        let target = pages[vm.pageIndex]
+        let offset = vm.pageOffset
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+            proxy.scrollTo(target.url, anchor: UnitPoint(x: 0.5, y: offset))
+        }
+    }
+
+    private func handleFrames(_ frames: [Int: CGRect]) {
+        guard !vm.pages.isEmpty else { return }
+        let visible = frames.filter { $0.value.maxY > 0 }
+        guard let top = visible.min(by: { $0.value.minY < $1.value.minY }) else { return }
+        let index = top.key
+        guard index < vm.pages.count else { return }
+        let height = max(top.value.height, 1)
+        let offset = min(max(-top.value.minY / height, 0), 1)
+        if index != vm.pageIndex || abs(offset - vm.pageOffset) > 0.02 {
+            vm.setPage(index, offset: Double(offset))
+            schedulePersist()
+            recomputeAutoOffset()
+            if index >= vm.pages.count - 2 {
+                prefetchIfNeeded()
+            }
+        }
+    }
+
+    private func schedulePersist() {
+        persistTask?.cancel()
+        persistTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            guard !Task.isCancelled else { return }
+            vm.persistProgress(store: store)
+        }
+    }
+
+    private func prefetchIfNeeded() {
+        Task { await vm.prefetchNext(settings: settings) }
     }
 
     private func tickAutoScroll(proxy: ScrollViewProxy, width: CGFloat) {
@@ -161,8 +249,12 @@ struct ReaderView: View {
         for (index, height) in heights.enumerated() {
             if remaining < height || index == heights.count - 1 {
                 let fraction = height > 0 ? max(0, min(remaining / height, 1)) : 0
-                withAnimation(.linear(duration: 0.1)) {
+                if reduceMotion {
                     proxy.scrollTo(vm.pages[index].url, anchor: UnitPoint(x: 0.5, y: fraction))
+                } else {
+                    withAnimation(.linear(duration: 0.1)) {
+                        proxy.scrollTo(vm.pages[index].url, anchor: UnitPoint(x: 0.5, y: fraction))
+                    }
                 }
                 return
             }
@@ -193,15 +285,59 @@ struct ReaderView: View {
         }
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $pagedUnit)
+        .environment(\.layoutDirection, settings.readingDirection == .rtl ? .rightToLeft : .leftToRight)
+        .scaleEffect(settings.pinchZoom ? zoomScale : 1)
+        .simultaneousGesture(
+            MagnificationGesture()
+                .onChanged { value in
+                    guard settings.pinchZoom else { return }
+                    zoomScale = min(max(value, 1), 3)
+                }
+                .onEnded { _ in
+                    if zoomScale < 1.05 { zoomScale = 1 }
+                }
+        )
+        .simultaneousGesture(
+            SpatialTapGesture()
+                .onEnded { value in
+                    handlePagedTap(x: value.location.x, width: geo.size.width)
+                }
+        )
         .onChange(of: pagedUnit) { _, newValue in
             guard let newValue else { return }
+            zoomScale = 1
             if newValue >= unitCount {
                 handleEnd()
                 return
             }
             let perUnit = spread ? 2 : 1
             let index = newValue * perUnit
-            vm.onPageVisible(index, offset: 0, store: store)
+            vm.setPage(index, offset: 0)
+            schedulePersist()
+            if index >= vm.pages.count - 2 {
+                prefetchIfNeeded()
+            }
+        }
+        .onChange(of: jumpTick) { _, _ in
+            pagedUnit = unitCount
+        }
+    }
+
+    private func handlePagedTap(x: CGFloat, width: CGFloat) {
+        let leftZone = width * 0.3
+        let rightZone = width * 0.7
+        if x < leftZone {
+            if let current = pagedUnit, current > 0 {
+                pagedUnit = current - 1
+            }
+        } else if x > rightZone {
+            if let current = pagedUnit, current < vm.pages.count - 1 {
+                pagedUnit = current + 1
+            }
+        } else {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                chromeVisible.toggle()
+            }
         }
     }
 
@@ -260,11 +396,11 @@ struct ReaderView: View {
         .padding(Spacing.xl)
         .onAppear {
             vm.completeCurrent(store: store)
+            schedulePersist()
+            prefetchIfNeeded()
             handleEnd()
         }
     }
-
-    // MARK: - Chrome
 
     @ViewBuilder
     private func chrome(geo: GeometryProxy, mode: ReaderMode) -> some View {
@@ -328,6 +464,14 @@ struct ReaderView: View {
                     .font(.footnote.monospacedDigit())
                     .foregroundStyle(.secondary)
 
+                Button {
+                    jumpTick += 1
+                } label: {
+                    PIcon(icon: Ph.caretDown, weight: .bold, size: 20)
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Lompat ke bawah")
+
                 Spacer()
 
                 Button {
@@ -344,8 +488,6 @@ struct ReaderView: View {
         }
     }
 
-    // MARK: - Actions
-
     private func load(_ id: String) async {
         currentChapterID = id
         endHandled = false
@@ -353,6 +495,8 @@ struct ReaderView: View {
         autoOffset = 0
         scrollID = nil
         pagedUnit = nil
+        zoomScale = 1
+        didRestorePosition = false
         await vm.load(
             chapterID: id,
             mangaID: mangaID,
@@ -426,18 +570,23 @@ struct PageImageView: View {
     let onFailure: (Error) -> Void
     let onRetry: () -> Void
 
+    @State private var localImage: UIImage?
+    @State private var localFailed = false
+
     private var contentMode: ContentMode { fill ? .fill : .fit }
 
     var body: some View {
         ZStack {
             if page.url.isFileURL {
-                if let image = UIImage(contentsOfFile: page.url.path) {
+                if let image = localImage {
                     Image(uiImage: image)
                         .resizable()
                         .aspectRatio(contentMode: contentMode)
                         .clipped()
-                } else {
+                } else if localFailed {
                     failureView(.notFound)
+                } else {
+                    loadingPlaceholder
                 }
             } else {
                 switch state {
@@ -460,6 +609,19 @@ struct PageImageView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(AppColor.surface.opacity(0.25))
+        .task(id: page.url) {
+            guard page.url.isFileURL else { return }
+            let url = page.url
+            let image = await Task.detached(priority: .userInitiated) {
+                LocalImageLoader.image(for: url)
+            }.value
+            if let image {
+                localImage = image
+                localFailed = false
+            } else {
+                localFailed = true
+            }
+        }
     }
 
     private var loadingPlaceholder: some View {

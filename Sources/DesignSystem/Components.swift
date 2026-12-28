@@ -249,14 +249,37 @@ struct CoverThumb: View {
 struct HeroCard: View {
     let card: MangaCard
 
+    private var landscapeURL: URL? {
+        if let raw = card.coverImageURL, !raw.isEmpty, let url = URL(string: raw) { return url }
+        return card.coverURL
+    }
+
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            RemoteImage(url: card.coverURL)
+            RemoteImage(url: landscapeURL)
             LinearGradient(
                 colors: [Color.clear, Color.black.opacity(0.78)],
                 startPoint: .center,
                 endPoint: .bottom
             )
+            if let rate = card.userRate, rate > 0 {
+                VStack {
+                    HStack {
+                        Spacer()
+                        HStack(spacing: 2) {
+                            PIcon(icon: Ph.star, weight: .fill, color: .yellow, size: 11)
+                            Text(String(format: "%.1f", rate))
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(.white)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(Color.black.opacity(0.55)))
+                    }
+                    Spacer()
+                }
+                .padding(10)
+            }
             VStack(alignment: .leading, spacing: 4) {
                 Text(card.title)
                     .font(.headline)

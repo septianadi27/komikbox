@@ -69,6 +69,7 @@ final class LibraryStore {
         title: String,
         coverURLString: String?,
         latestChapterNumber: Int?,
+        latestChapterID: String? = nil,
         status: ReadingStatus
     ) {
         if let existing = bookmark(mangaID: mangaID) {
@@ -76,6 +77,7 @@ final class LibraryStore {
             existing.coverURL = coverURLString
             existing.readingStatus = status
             existing.latestChapterNumber = latestChapterNumber ?? existing.latestChapterNumber
+            if let latestChapterID { existing.latestChapterID = latestChapterID }
             existing.updatedAt = Date()
         } else {
             let item = Bookmark(
@@ -84,10 +86,17 @@ final class LibraryStore {
                 coverURL: coverURLString,
                 readingStatus: status,
                 latestChapterNumber: latestChapterNumber,
+                latestChapterID: latestChapterID,
                 seenLatestChapterNumber: latestChapterNumber
             )
             context.insert(item)
         }
+        save()
+    }
+
+    func toggleMute(mangaID: String) {
+        guard let item = bookmark(mangaID: mangaID) else { return }
+        item.isMuted = !(item.isMuted ?? false)
         save()
     }
 
@@ -119,10 +128,13 @@ final class LibraryStore {
     }
 
     func refreshUpdates(api: APIClient) async {
-        for item in bookmarks() {
+        for item in bookmarks() where item.isMuted != true {
             if let detail = try? await api.detail(id: item.mangaID) {
-                item.latestChapterNumber = detail.latestChapterNumber
-                item.updatedAt = Date()
+                if item.latestChapterNumber != detail.latestChapterNumber {
+                    item.latestChapterNumber = detail.latestChapterNumber
+                    item.latestChapterID = detail.latestChapterID
+                    item.updatedAt = Date()
+                }
             }
         }
         save()
@@ -269,10 +281,124 @@ final class LibraryStore {
         return Array(all.prefix(limit))
     }
 
+    func clearSearchHistory() {
+        let all = (try? context.fetch(FetchDescriptor<SearchHistory>())) ?? []
+        all.forEach { context.delete($0) }
+        save()
+    }
+
     func removeSearch(_ query: String) {
         let all = (try? context.fetch(FetchDescriptor<SearchHistory>())) ?? []
         all.filter { $0.query == query }.forEach { context.delete($0) }
         save()
+    }
+
+    // MARK: - Backup
+
+    struct Backup: Codable {
+        struct BookmarkDTO: Codable {
+            let mangaID: String
+            let title: String
+            let coverURL: String?
+            let readingStatus: String
+            let latestChapterNumber: Int?
+            let latestChapterID: String?
+            let seenLatestChapterNumber: Int?
+            let isMuted: Bool?
+            let addedAt: Date
+        }
+
+        struct ProgressDTO: Codable {
+            let chapterID: String
+            let mangaID: String
+            let mangaTitle: String
+            let coverURL: String?
+            let chapterNumber: Int
+            let pageIndex: Int
+            let pageOffset: Double
+            let pageCount: Int
+            let isCompleted: Bool
+            let nextChapterID: String?
+            let updatedAt: Date
+        }
+
+        let version: Int
+        let bookmarks: [BookmarkDTO]
+        let progress: [ProgressDTO]
+    }
+
+    func exportBackupData() -> Data? {
+        let backup = Backup(
+            version: 1,
+            bookmarks: bookmarks().map {
+                Backup.BookmarkDTO(
+                    mangaID: $0.mangaID, title: $0.title, coverURL: $0.coverURL,
+                    readingStatus: $0.readingStatusRaw, latestChapterNumber: $0.latestChapterNumber,
+                    latestChapterID: $0.latestChapterID, seenLatestChapterNumber: $0.seenLatestChapterNumber,
+                    isMuted: $0.isMuted, addedAt: $0.addedAt
+                )
+            },
+            progress: history().map {
+                Backup.ProgressDTO(
+                    chapterID: $0.chapterID, mangaID: $0.mangaID, mangaTitle: $0.mangaTitle,
+                    coverURL: $0.coverURL, chapterNumber: $0.chapterNumber, pageIndex: $0.pageIndex,
+                    pageOffset: $0.pageOffset, pageCount: $0.pageCount, isCompleted: $0.isCompleted,
+                    nextChapterID: $0.nextChapterID, updatedAt: $0.updatedAt
+                )
+            }
+        )
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        return try? encoder.encode(backup)
+    }
+
+    @discardableResult
+    func importBackupData(_ data: Data) -> Bool {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        guard let backup = try? decoder.decode(Backup.self, from: data) else { return false }
+        for dto in backup.bookmarks {
+            if let existing = bookmark(mangaID: dto.mangaID) {
+                existing.title = dto.title
+                existing.coverURL = dto.coverURL
+                existing.readingStatusRaw = dto.readingStatus
+                existing.latestChapterNumber = dto.latestChapterNumber
+                existing.latestChapterID = dto.latestChapterID
+                existing.seenLatestChapterNumber = dto.seenLatestChapterNumber
+                existing.isMuted = dto.isMuted
+            } else {
+                let item = Bookmark(
+                    mangaID: dto.mangaID, title: dto.title, coverURL: dto.coverURL,
+                    readingStatus: ReadingStatus(rawValue: dto.readingStatus) ?? .reading,
+                    latestChapterNumber: dto.latestChapterNumber, latestChapterID: dto.latestChapterID,
+                    seenLatestChapterNumber: dto.seenLatestChapterNumber, isMuted: dto.isMuted,
+                    addedAt: dto.addedAt, updatedAt: dto.addedAt
+                )
+                context.insert(item)
+            }
+        }
+        for dto in backup.progress {
+            if let existing = progress(chapterID: dto.chapterID) {
+                existing.pageIndex = dto.pageIndex
+                existing.pageOffset = dto.pageOffset
+                existing.pageCount = dto.pageCount
+                existing.isCompleted = existing.isCompleted || dto.isCompleted
+                existing.nextChapterID = dto.nextChapterID ?? existing.nextChapterID
+                existing.updatedAt = dto.updatedAt
+            } else {
+                context.insert(
+                    ChapterProgress(
+                        chapterID: dto.chapterID, mangaID: dto.mangaID, mangaTitle: dto.mangaTitle,
+                        coverURL: dto.coverURL, chapterNumber: dto.chapterNumber, pageIndex: dto.pageIndex,
+                        pageOffset: dto.pageOffset, pageCount: dto.pageCount, isCompleted: dto.isCompleted,
+                        nextChapterID: dto.nextChapterID, updatedAt: dto.updatedAt
+                    )
+                )
+            }
+        }
+        save()
+        return true
     }
 
     // MARK: - Snapshots

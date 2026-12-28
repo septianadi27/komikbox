@@ -159,11 +159,12 @@ final class ReaderViewModel {
 
     // MARK: - Progress
 
-    func onPageVisible(_ index: Int, offset: Double, store: LibraryStore) {
-        let clamped = ReaderLogic.clampPage(index, pageCount: pages.count)
-        pageIndex = clamped
+    func setPage(_ index: Int, offset: Double) {
+        pageIndex = ReaderLogic.clampPage(index, pageCount: pages.count)
         pageOffset = min(max(offset, 0), 1)
+    }
 
+    func persistProgress(store: LibraryStore) {
         guard let cid = currentChapterID else { return }
         store.recordProgress(
             chapterID: cid,
@@ -176,7 +177,15 @@ final class ReaderViewModel {
             pageCount: pages.count,
             nextChapterID: nextChapterID
         )
+    }
 
+    func prefetchNext(settings: AppSettings) async {
+        guard let next = nextChapterID else { return }
+        guard let detail = try? await api.chapterDetail(id: next) else { return }
+        let pages = ImageURL.pages(chapter: detail, lowQuality: settings.lowQualityImages)
+        let urls = pages.prefix(4).map { $0.url }
+        guard !urls.isEmpty else { return }
+        ImagePrefetcher(urls: Array(urls)).start()
     }
 
     /// Tandai chapter selesai saat kartu akhir chapter benar-benar tampil.

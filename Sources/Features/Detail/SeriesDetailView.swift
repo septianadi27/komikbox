@@ -14,6 +14,8 @@ struct SeriesDetailView: View {
     @State private var showBookmarkSheet = false
     @State private var synopsisExpanded = false
     @State private var segment: DetailSegment = .detail
+    @State private var selectionMode = false
+    @State private var selectedChapters = Set<String>()
 
     var body: some View {
         ScrollView {
@@ -93,6 +95,19 @@ struct SeriesDetailView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
+                }
+
+                if !vm.authors.isEmpty {
+                    Text("Author: " + vm.authors.joined(separator: ", "))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                if !vm.artists.isEmpty {
+                    Text("Artist: " + vm.artists.joined(separator: ", "))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
 
                 Text(statusLine)
@@ -237,7 +252,34 @@ struct SeriesDetailView: View {
     @ViewBuilder
     private var chaptersSection: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            SectionHeader(title: "Daftar Chapter")
+            HStack {
+                SectionHeader(title: "Daftar Chapter")
+                Button(vm.chapterOrderAscending ? "Terlama" : "Terbaru") {
+                    vm.chapterOrderAscending.toggle()
+                }
+                .font(.caption)
+                .buttonStyle(.bordered)
+                Button(selectionMode ? "Batal" : "Pilih") {
+                    selectionMode.toggle()
+                    if !selectionMode { selectedChapters.removeAll() }
+                }
+                .font(.caption)
+                .buttonStyle(.bordered)
+            }
+            if selectionMode {
+                HStack {
+                    Text("\(selectedChapters.count) dipilih")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Unduh \(selectedChapters.count) chapter") {
+                        bulkDownload()
+                    }
+                    .font(.caption.weight(.semibold))
+                    .buttonStyle(.borderedProminent)
+                    .disabled(selectedChapters.isEmpty)
+                }
+            }
             if vm.chapters.count > 300 {
                 TextField("Cari nomor chapter", text: Binding(
                     get: { vm.chapterFilter },
@@ -257,26 +299,72 @@ struct SeriesDetailView: View {
 
     private func chapterRow(_ chapter: ChapterSummary) -> some View {
         HStack(spacing: Spacing.m) {
-            NavigationLink {
-                ReaderView(
-                    chapterID: chapter.chapterID,
-                    mangaID: mangaID,
-                    mangaTitle: vm.detail?.title ?? title ?? "",
-                    coverURL: vm.detail?.coverURL?.absoluteString ?? coverURL,
-                    format: vm.detail?.taxonomy?["Format"]?.first?.name
-                )
-            } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Chapter \(chapter.chapterNumber)")
-                        .font(.subheadline.weight(.medium))
-                    Text(Formatters.relative(chapter.releaseDate))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+            if selectionMode {
+                Button {
+                    if selectedChapters.contains(chapter.chapterID) {
+                        selectedChapters.remove(chapter.chapterID)
+                    } else {
+                        selectedChapters.insert(chapter.chapterID)
+                    }
+                } label: {
+                    PIcon(icon: selectedChapters.contains(chapter.chapterID) ? Ph.checkSquare : Ph.square,
+                          weight: selectedChapters.contains(chapter.chapterID) ? .fill : .regular,
+                          color: selectedChapters.contains(chapter.chapterID) ? AppColor.accent : AppColor.textSecondary)
                 }
+                .buttonStyle(.plain)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
+                .onTapGesture {
+                    if selectedChapters.contains(chapter.chapterID) {
+                        selectedChapters.remove(chapter.chapterID)
+                    } else {
+                        selectedChapters.insert(chapter.chapterID)
+                    }
+                }
+            } else {
+                NavigationLink {
+                    ReaderView(
+                        chapterID: chapter.chapterID,
+                        mangaID: mangaID,
+                        mangaTitle: vm.detail?.title ?? title ?? "",
+                        coverURL: vm.detail?.coverURL?.absoluteString ?? coverURL,
+                        format: vm.detail?.taxonomy?["Format"]?.first?.name
+                    )
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 6) {
+                            Text("Chapter \(chapter.chapterNumber)")
+                                .font(.subheadline.weight(.medium))
+                            if chapter.chapterID == vm.chapters.first?.chapterID {
+                                Text("Baru")
+                                    .font(.caption2.weight(.semibold))
+                                    .padding(.horizontal, 5)
+                                    .padding(.vertical, 1)
+                                    .background(Capsule().fill(AppColor.accent.opacity(0.16)))
+                                    .foregroundStyle(AppColor.accent)
+                            }
+                            if vm.progressByChapter[chapter.chapterID]?.isCompleted == true {
+                                Text("Dibaca")
+                                    .font(.caption2)
+                                    .padding(.horizontal, 5)
+                                    .padding(.vertical, 1)
+                                    .background(Capsule().fill(AppColor.surface))
+                                    .foregroundStyle(.secondary)
+                            } else if vm.progressByChapter[chapter.chapterID] != nil {
+                                Text("Sebagian")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        Text(Formatters.relative(chapter.releaseDate))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
 
             downloadControl(chapter)
         }
@@ -324,12 +412,21 @@ struct SeriesDetailView: View {
         )
     }
 
+    private func bulkDownload() {
+        for chapter in vm.chapters where selectedChapters.contains(chapter.chapterID) {
+            download(chapter)
+        }
+        selectionMode = false
+        selectedChapters.removeAll()
+    }
+
     private func setBookmark(_ status: ReadingStatus) {
         store.upsertBookmark(
             mangaID: mangaID,
             title: vm.detail?.title ?? title ?? "",
             coverURLString: vm.detail?.coverURL?.absoluteString ?? coverURL,
             latestChapterNumber: vm.detail?.latestChapterNumber ?? vm.chapters.first?.chapterNumber,
+            latestChapterID: vm.detail?.latestChapterID,
             status: status
         )
         vm.bookmark = store.bookmark(mangaID: mangaID)

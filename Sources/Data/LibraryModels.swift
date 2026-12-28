@@ -8,7 +8,9 @@ final class Bookmark {
     var coverURL: String?
     var readingStatusRaw: String
     var latestChapterNumber: Int?
+    var latestChapterID: String?
     var seenLatestChapterNumber: Int?
+    var isMuted: Bool?
     var addedAt: Date
     var updatedAt: Date
 
@@ -18,7 +20,9 @@ final class Bookmark {
         coverURL: String?,
         readingStatus: ReadingStatus,
         latestChapterNumber: Int?,
+        latestChapterID: String? = nil,
         seenLatestChapterNumber: Int?,
+        isMuted: Bool? = nil,
         addedAt: Date = Date(),
         updatedAt: Date = Date()
     ) {
@@ -27,7 +31,9 @@ final class Bookmark {
         self.coverURL = coverURL
         self.readingStatusRaw = readingStatus.rawValue
         self.latestChapterNumber = latestChapterNumber
+        self.latestChapterID = latestChapterID
         self.seenLatestChapterNumber = seenLatestChapterNumber
+        self.isMuted = isMuted
         self.addedAt = addedAt
         self.updatedAt = updatedAt
     }
@@ -38,6 +44,7 @@ final class Bookmark {
     }
 
     var hasUpdate: Bool {
+        guard isMuted != true else { return false }
         guard let latest = latestChapterNumber, let seen = seenLatestChapterNumber else {
             return false
         }

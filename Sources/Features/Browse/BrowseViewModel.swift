@@ -33,6 +33,37 @@ struct BrowseQuery: Equatable {
     }
 }
 
+extension BrowseQuery {
+    var activeFilterCount: Int {
+        var count = 0
+        if let q, !q.isEmpty { count += 1 }
+        if format != nil { count += 1 }
+        if status != nil { count += 1 }
+        if type != nil { count += 1 }
+        if !genres.isEmpty { count += 1 }
+        if !themes.isEmpty { count += 1 }
+        if !subformats.isEmpty { count += 1 }
+        if minChapters != nil { count += 1 }
+        if let author, !author.isEmpty { count += 1 }
+        if let artist, !artist.isEmpty { count += 1 }
+        return count
+    }
+
+    var activeChips: [(label: String, clear: (inout BrowseQuery) -> Void)] {
+        var result: [(String, (inout BrowseQuery) -> Void)] = []
+        if format != nil { result.append(("Format", { $0.format = nil })) }
+        if status != nil { result.append(("Status", { $0.status = nil })) }
+        if type != nil { result.append(("Sumber", { $0.type = nil })) }
+        if !genres.isEmpty { result.append(("Genre (\(genres.count))", { $0.genres = [] })) }
+        if !themes.isEmpty { result.append(("Tema (\(themes.count))", { $0.themes = [] })) }
+        if !subformats.isEmpty { result.append(("Subformat (\(subformats.count))", { $0.subformats = [] })) }
+        if minChapters != nil { result.append(("Min chapter", { $0.minChapters = nil })) }
+        if let author, !author.isEmpty { result.append(("Author: \(author)", { $0.author = nil })) }
+        if let artist, !artist.isEmpty { result.append(("Artist: \(artist)", { $0.artist = nil })) }
+        return result
+    }
+}
+
 @Observable
 @MainActor
 final class BrowseViewModel {

@@ -1,9 +1,11 @@
 import SwiftUI
 import PhosphorSwift
 import Kingfisher
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @Environment(AppSettings.self) private var settings
+    @Environment(LibraryStore.self) private var store
     @Environment(DownloadManager.self) private var downloads
     @Environment(\.dismiss) private var dismiss
 
@@ -11,6 +13,10 @@ struct SettingsView: View {
     @State private var baseURLMessage: String?
     @State private var cacheCleared = false
     @State private var cacheSize: UInt = 0
+    @State private var backupDocument: BackupFileDocument?
+    @State private var showExporter = false
+    @State private var showImporter = false
+    @State private var backupMessage: String?
 
     private var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
@@ -37,6 +43,17 @@ struct SettingsView: View {
                             Text(width.label).tag(width)
                         }
                     }
+                    Picker("Latar baca", selection: $s.readingBackground) {
+                        ForEach(ReadingBackground.allCases) { item in
+                            Text(item.label).tag(item)
+                        }
+                    }
+                    Picker("Arah baca", selection: $s.readingDirection) {
+                        ForEach(ReadingDirection.allCases) { item in
+                            Text(item.label).tag(item)
+                        }
+                    }
+                    Toggle("Cubit untuk zoom", isOn: $s.pinchZoom)
                     Picker("Kecepatan autoscroll", selection: $s.scrollSpeed) {
                         ForEach(ScrollSpeed.allCases) { speed in
                             Text(speed.label).tag(speed)
@@ -110,6 +127,27 @@ struct SettingsView: View {
                     }
                 }
 
+                Section("Cadangan") {
+                    Button {
+                        exportBackup()
+                    } label: {
+                        IconLabel(title: "Cadangkan rak ke berkas", icon: Ph.downloadSimple)
+                    }
+                    Button {
+                        showImporter = true
+                    } label: {
+                        IconLabel(title: "Pulihkan dari berkas", icon: Ph.uploadSimple)
+                    }
+                    if let backupMessage {
+                        Text(backupMessage)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Text("Bookmark dan riwayat baca disimpan sebagai JSON. Unduhan tidak ikut dicadangkan.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
                 Section("Tentang") {
                     HStack {
                         Text("Versi")
@@ -141,7 +179,37 @@ struct SettingsView: View {
             .task {
                 cacheSize = (try? await ImageCache.default.diskStorageSize) ?? 0
             }
+            .fileExporter(
+                isPresented: $showExporter,
+                document: backupDocument,
+                contentType: .json,
+                defaultFilename: "komikbox-backup"
+            ) { result in
+                if case .success = result {
+                    backupMessage = "Cadangan disimpan."
+                }
+            }
+            .fileImporter(isPresented: $showImporter, allowedContentTypes: [.json]) { result in
+                if case .success(let url) = result {
+                    let access = url.startAccessingSecurityScopedResource()
+                    defer { if access { url.stopAccessingSecurityScopedResource() } }
+                    if let data = try? Data(contentsOf: url) {
+                        backupMessage = store.importBackupData(data) ? "Cadangan dipulihkan." : "Berkas cadangan tidak valid."
+                    } else {
+                        backupMessage = "Gagal membaca berkas."
+                    }
+                }
+            }
         }
+    }
+
+    private func exportBackup() {
+        guard let data = store.exportBackupData() else {
+            backupMessage = "Tidak ada data untuk dicadangkan."
+            return
+        }
+        backupDocument = BackupFileDocument(data: data)
+        showExporter = true
     }
 
     private func saveBaseURL() {
@@ -162,5 +230,24 @@ struct SettingsView: View {
             downloads.configure(baseURL: url)
         }
         baseURLMessage = "Tersimpan (default)."
+    }
+}
+
+
+struct BackupFileDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.json] }
+
+    var data: Data
+
+    init(data: Data = Data()) {
+        self.data = data
+    }
+
+    init(configuration: ReadConfiguration) throws {
+        data = configuration.file.regularFileContents ?? Data()
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: data)
     }
 }

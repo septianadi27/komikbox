@@ -4,6 +4,7 @@ struct FilterSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var draft: BrowseQuery
+    @State private var chipQuery = ""
     let taxonomies: [String: [TaxonomyItem]]
     let onApply: (BrowseQuery) -> Void
 
@@ -47,9 +48,15 @@ struct FilterSheet: View {
                     .pickerStyle(.segmented)
                 }
 
-                chipSection(title: "Genre", items: taxonomies["genre"] ?? [], selection: $draft.genres)
-                chipSection(title: "Tema", items: taxonomies["theme"] ?? [], selection: $draft.themes)
-                chipSection(title: "Subformat", items: taxonomies["subformat"] ?? [], selection: $draft.subformats)
+                Section {
+                    TextField("Cari genre atau tema", text: $chipQuery)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                }
+
+                FilterChipSection(title: "Genre", items: taxonomies["genre"] ?? [], query: chipQuery, selection: $draft.genres)
+                FilterChipSection(title: "Tema", items: taxonomies["theme"] ?? [], query: chipQuery, selection: $draft.themes)
+                FilterChipSection(title: "Subformat", items: taxonomies["subformat"] ?? [], query: chipQuery, selection: $draft.subformats)
 
                 Section("Author / Artist") {
                     TextField("Author", text: Binding(
@@ -65,6 +72,22 @@ struct FilterSheet: View {
                     ))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
+                }
+
+                Section {
+                    Button {
+                        onApply(draft)
+                        dismiss()
+                    } label: {
+                        Text("Tampilkan hasil")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    Button("Hapus semua", role: .destructive) {
+                        draft = BrowseQuery()
+                    }
+                    .frame(maxWidth: .infinity)
                 }
             }
             .navigationTitle("Filter")
@@ -102,21 +125,6 @@ struct FilterSheet: View {
         return pickerRow(title: title, value: value, options: ordered)
     }
 
-    private func chipSection(title: String, items: [TaxonomyItem], selection: Binding<[String]>) -> some View {
-        Section(title) {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], alignment: .leading, spacing: 8) {
-                ForEach(items) { item in
-                    if let slug = item.slug {
-                        FilterChip(title: item.name ?? slug, isOn: selection.wrappedValue.contains(slug)) {
-                            toggle(slug, in: selection)
-                        }
-                    }
-                }
-            }
-            .padding(.vertical, 4)
-        }
-    }
-
     private func toggle(_ slug: String, in selection: Binding<[String]>) {
         var current = selection.wrappedValue
         if let index = current.firstIndex(of: slug) {
@@ -125,5 +133,51 @@ struct FilterSheet: View {
             current.append(slug)
         }
         selection.wrappedValue = current
+    }
+}
+
+
+private struct FilterChipSection: View {
+    let title: String
+    let items: [TaxonomyItem]
+    let query: String
+    @Binding var selection: [String]
+    @State private var expanded = false
+
+    private var filtered: [TaxonomyItem] {
+        let key = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty else { return items }
+        return items.filter { ($0.name ?? "").localizedCaseInsensitiveContains(key) }
+    }
+
+    var body: some View {
+        let list = filtered
+        let visible = expanded ? list : Array(list.prefix(14))
+        Section(title) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], alignment: .leading, spacing: 8) {
+                ForEach(visible) { item in
+                    if let slug = item.slug {
+                        FilterChip(title: item.name ?? slug, isOn: selection.contains(slug)) {
+                            toggle(slug)
+                        }
+                    }
+                }
+            }
+            .padding(.vertical, 4)
+            if list.count > 14 {
+                Button(expanded ? "Tutup" : "+\(list.count - 14) lainnya") {
+                    expanded.toggle()
+                }
+                .font(.caption)
+            }
+        }
+    }
+
+    private func toggle(_ slug: String) {
+        if let index = selection.firstIndex(of: slug) {
+            selection.remove(at: index)
+        } else {
+            selection.append(slug)
+        }
     }
 }

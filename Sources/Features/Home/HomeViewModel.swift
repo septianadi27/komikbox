@@ -14,7 +14,7 @@ enum HomeTab: String, CaseIterable, Identifiable {
         case .recommendation: return "Rekomendasi"
         case .daily: return "Harian"
         case .weekly: return "Mingguan"
-        case .allTime: return "Semua"
+        case .allTime: return "Sepanjang masa"
         }
     }
 
@@ -105,7 +105,7 @@ final class HomeViewModel {
             isOffline = false
             saveSnapshot(store: store)
         } catch {
-            isOffline = true
+            isOffline = !NetworkMonitor.shared.isConnected
             errorMessage = (error as? APIError)?.errorDescription ?? "Gagal memuat beranda"
             if recommendations.isEmpty && hero.isEmpty {
                 loadSnapshot(store: store)
@@ -125,7 +125,7 @@ final class HomeViewModel {
             rankItems = env.data ?? []
             isOffline = false
         } catch {
-            isOffline = true
+            isOffline = !NetworkMonitor.shared.isConnected
             errorMessage = (error as? APIError)?.errorDescription ?? "Gagal memuat ranking"
         }
         isLoadingTab = false
@@ -142,7 +142,7 @@ final class HomeViewModel {
             feed = env.data ?? []
             isOffline = false
         } catch {
-            isOffline = true
+            isOffline = !NetworkMonitor.shared.isConnected
             errorMessage = (error as? APIError)?.errorDescription ?? "Gagal memuat update terbaru"
         }
     }

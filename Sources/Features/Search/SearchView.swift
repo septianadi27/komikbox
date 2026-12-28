@@ -34,6 +34,8 @@ struct SearchView: View {
                         }
                     }
                     .padding(Spacing.l)
+                    .frame(maxWidth: 700)
+                    .frame(maxWidth: .infinity)
                 }
             }
             .navigationTitle("Cari")
@@ -55,7 +57,13 @@ struct SearchView: View {
     private var historySection: some View {
         if !history.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.s) {
-                SectionHeader(title: "Riwayat pencarian")
+                HStack {
+                    SectionHeader(title: "Riwayat pencarian")
+                    Button("Hapus semua") {
+                        store.clearSearchHistory()
+                    }
+                    .font(.caption)
+                }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 8)], alignment: .leading, spacing: 8) {
                     ForEach(history) { item in
                         FilterChip(title: item.query, isOn: false) {
@@ -104,14 +112,53 @@ struct SearchView: View {
         } else if vm.results.isEmpty {
             MessageView(icon: Ph.magnifyingGlass, title: "Tidak ada hasil", message: "Coba kata kunci lain atau ganti mode pencarian.")
         } else {
-            LazyVStack(alignment: .leading, spacing: Spacing.l) {
-                ForEach(vm.results) { card in
+            VStack(alignment: .leading, spacing: Spacing.m) {
+                Text("\(vm.results.count) hasil")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                if let first = vm.results.first {
+                    Text("PALING COCOK")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(AppColor.accent)
                     NavigationLink {
-                        SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
+                        SeriesDetailView(mangaID: first.mangaID, title: first.title, coverURL: first.coverURL?.absoluteString)
                     } label: {
-                        MangaRow(card: card)
+                        MangaRow(card: first)
+                            .padding(Spacing.s)
+                            .background(
+                                RoundedRectangle(cornerRadius: Layout.radiusM, style: .continuous)
+                                    .fill(AppColor.accent.opacity(0.08))
+                            )
                     }
                     .buttonStyle(.plain)
+                }
+                if vm.results.count > 1 {
+                    Text("LAINNYA")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(.secondary)
+                    LazyVStack(alignment: .leading, spacing: Spacing.l) {
+                        ForEach(vm.results.dropFirst()) { card in
+                            NavigationLink {
+                                SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
+                            } label: {
+                                MangaRow(card: card)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                if vm.hasNext {
+                    Button {
+                        Task { await vm.loadMore() }
+                    } label: {
+                        if vm.isLoadingMore {
+                            ProgressView()
+                        } else {
+                            Text("Muat lebih")
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .buttonStyle(.bordered)
                 }
             }
         }

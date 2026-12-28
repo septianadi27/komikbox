@@ -30,6 +30,7 @@ struct RootView: View {
                         .badge(badge)
                         .tag(3)
                 }
+                .adaptableSidebar()
             }
         }
         .preferredColorScheme(settings.themeMode.colorScheme)
@@ -43,6 +44,18 @@ struct RootView: View {
         .task {
             try? await Task.sleep(nanoseconds: 2_500_000_000)
             badge = store.badgeCount()
+        }
+    }
+}
+
+
+private extension View {
+    @ViewBuilder
+    func adaptableSidebar() -> some View {
+        if #available(iOS 18.0, *) {
+            self.tabViewStyle(.sidebarAdaptable)
+        } else {
+            self
         }
     }
 }

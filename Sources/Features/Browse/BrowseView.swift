@@ -5,6 +5,11 @@ struct BrowseView: View {
     @Environment(AppSettings.self) private var settings
     @State private var vm = BrowseViewModel()
     @State private var showFilter = false
+    @State private var searchText = ""
+
+    private var sortLabel: String {
+        sortOptions.first(where: { $0.value == vm.query.sort })?.label ?? "Urutan"
+    }
 
     private let sortOptions: [(value: String, label: String)] = [
         ("latest", "Update terbaru"),
@@ -34,6 +39,30 @@ struct BrowseView: View {
                         }
                     }
                     .padding(Spacing.l)
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(Array(vm.query.activeChips.enumerated()), id: \.offset) { _, chip in
+                                Button {
+                                    var updated = vm.query
+                                    chip.clear(&updated)
+                                    vm.query = updated
+                                    Task { await vm.reload() }
+                                } label: {
+                                    HStack(spacing: 4) {
+                                        Text(chip.label).font(.caption)
+                                        PIcon(icon: Ph.x, weight: .bold, size: 10)
+                                    }
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(Capsule().fill(AppColor.accent.opacity(0.14)))
+                                    .foregroundStyle(AppColor.accent)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.horizontal, Spacing.l)
+                    }
 
                     if vm.isLoading {
                         ProgressView().padding(Spacing.l)
@@ -70,7 +99,11 @@ struct BrowseView: View {
                             }
                         }
                     } label: {
-                        PIcon(icon: Ph.arrowsDownUp)
+                        HStack(spacing: 4) {
+                            PIcon(icon: Ph.arrowsDownUp, size: 16)
+                            Text(sortLabel)
+                                .font(.caption)
+                        }
                     }
                     .accessibilityLabel("Urutan")
                 }
@@ -78,7 +111,16 @@ struct BrowseView: View {
                     Button {
                         showFilter = true
                     } label: {
-                        Label { Text("Filter") } icon: { PIcon(icon: Ph.funnelSimple, size: 18) }
+                        HStack(spacing: 4) {
+                            PIcon(icon: Ph.funnelSimple, size: 18)
+                            if vm.query.activeFilterCount > 0 {
+                                Text("\(vm.query.activeFilterCount)")
+                                    .font(.caption2.bold())
+                                    .padding(.horizontal, 4)
+                                    .background(Capsule().fill(AppColor.accent))
+                                    .foregroundStyle(.white)
+                            }
+                        }
                     }
                     .accessibilityLabel("Filter")
                 }
@@ -89,7 +131,7 @@ struct BrowseView: View {
                     Task { await vm.reload() }
                 }
             }
-            .task {
+            .task(id: settings.baseURLString) {
                 vm.configure(baseURL: settings.apiBaseURL)
                 await vm.loadTaxonomies()
                 if vm.items.isEmpty {

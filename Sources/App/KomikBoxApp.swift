@@ -12,13 +12,20 @@ struct KomikBoxApp: App {
         ImageCacheSetup.configure()
         NetworkMonitor.shared.start()
 
+        let models: [any PersistentModel.Type] = [
+            Bookmark.self, ChapterProgress.self, DownloadedChapter.self, SearchHistory.self, MangaSnapshot.self
+        ]
         let createdContainer: ModelContainer
         do {
-            createdContainer = try ModelContainer(
-                for: Bookmark.self, ChapterProgress.self, DownloadedChapter.self, SearchHistory.self, MangaSnapshot.self
-            )
+            createdContainer = try ModelContainer(for: Schema(models))
         } catch {
-            fatalError("Gagal membuat penyimpanan lokal: \(error)")
+            // Fallback: penyimpanan sementara di memori agar aplikasi tetap terbuka.
+            let fallback = ModelConfiguration(isStoredInMemoryOnly: true)
+            do {
+                createdContainer = try ModelContainer(for: Schema(models), configurations: fallback)
+            } catch {
+                fatalError("Gagal membuat penyimpanan lokal: \(error)")
+            }
         }
         self.container = createdContainer
 

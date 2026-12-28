@@ -4,6 +4,8 @@ import PhosphorSwift
 struct OnboardingView: View {
     let onDone: () -> Void
 
+    @Environment(AppSettings.self) private var settings
+
     var body: some View {
         VStack(spacing: Spacing.xl) {
             Spacer()
@@ -19,6 +21,21 @@ struct OnboardingView: View {
                 point(Ph.globeHemisphereWest, "Katalog publik dari sumber komik, tanpa login.")
                 point(Ph.downloadSimple, "Unduh chapter untuk dibaca offline.")
                 point(Ph.bookmarkSimple, "Bookmark, riwayat, dan posisi baca tersimpan lokal.")
+            }
+            .padding(.horizontal, Spacing.l)
+
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                Text("Tampilan")
+                    .font(.subheadline.weight(.semibold))
+                Picker("Tampilan", selection: Binding(
+                    get: { settings.themeMode },
+                    set: { settings.themeMode = $0 }
+                )) {
+                    ForEach(ThemeMode.allCases) { mode in
+                        Text(mode.label).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
             }
             .padding(.horizontal, Spacing.l)
 

@@ -11,6 +11,7 @@ struct LibraryView: View {
         var id: String { rawValue }
     }
 
+    @Environment(AppSettings.self) private var settings
     @Environment(LibraryStore.self) private var store
     @Environment(DownloadManager.self) private var downloads
 
@@ -20,14 +21,23 @@ struct LibraryView: View {
 
     @State private var segment: Segment = .bookmarks
     @State private var statusFilter: ReadingStatus? = nil
+    @State private var sort: BookmarkSort = .updated
+
+    private var activeQueue: [DownloadedChapter] {
+        downloadedItems.filter { $0.state != .done }
+    }
+
+    private var doneItems: [DownloadedChapter] {
+        downloadedItems.filter { $0.state == .done }
+    }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 Picker("Segmen", selection: $segment) {
-                    ForEach(Segment.allCases) { item in
-                        Text(item.rawValue).tag(item)
-                    }
+                    Text("Bookmark \(bookmarks.count)").tag(Segment.bookmarks)
+                    Text("Unduhan \(downloadedItems.count)").tag(Segment.downloads)
+                    Text("Riwayat \(progressItems.count)").tag(Segment.history)
                 }
                 .pickerStyle(.segmented)
                 .padding(Spacing.l)
@@ -53,8 +63,15 @@ struct LibraryView: View {
     @ViewBuilder
     private var bookmarkRows: some View {
         let filtered: [Bookmark] = {
-            guard let statusFilter else { return bookmarks }
-            return bookmarks.filter { $0.readingStatus == statusFilter }
+            let base = statusFilter.map { status in bookmarks.filter { $0.readingStatus == status } } ?? bookmarks
+            switch sort {
+            case .latestRelease:
+                return base.sorted { ($0.latestChapterNumber ?? 0) > ($1.latestChapterNumber ?? 0) }
+            case .updated:
+                return base.sorted { $0.updatedAt > $1.updatedAt }
+            case .addedTime:
+                return base.sorted { $0.addedAt > $1.addedAt }
+            }
         }()
 
         Section {
@@ -67,44 +84,105 @@ struct LibraryView: View {
                     Text(status.label).tag(status.rawValue)
                 }
             }
+            Picker("Urutan", selection: $sort) {
+                ForEach(BookmarkSort.allCases) { item in
+                    Text(item.label).tag(item)
+                }
+            }
         }
 
         if filtered.isEmpty {
-            Text("Belum ada bookmark")
-                .foregroundStyle(.secondary)
+            ContentUnavailableView {
+                Label { Text("Belum ada bookmark") } icon: { PIcon(icon: Ph.bookmarkSimple, weight: .duotone, color: AppColor.textSecondary, size: 44) }
+            } description: {
+                Text("Tandai seri dari halaman Detail untuk menyimpannya di sini.")
+            } actions: {
+                EmptyView()
+            }
+            .listRowSeparator(.hidden)
         }
 
         ForEach(filtered, id: \.mangaID) { item in
-            NavigationLink {
-                SeriesDetailView(mangaID: item.mangaID, title: item.title, coverURL: item.coverURL)
-            } label: {
-                HStack(spacing: Spacing.m) {
-                    RemoteImage(url: URL(string: item.coverURL ?? ""))
-                        .frame(width: 44, height: 66)
-                        .clipShape(RoundedRectangle(cornerRadius: Layout.radiusS, style: .continuous))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(item.title)
-                            .font(.subheadline.weight(.semibold))
-                            .lineLimit(2)
-                        Text(bookmarkSubtitle(item))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+            bookmarkCard(item)
+                .swipeActions {
+                    Button(role: .destructive) {
+                        store.removeBookmark(mangaID: item.mangaID)
+                    } label: {
+                        IconLabel(title: Strings.Common.delete, icon: Ph.trash)
                     }
                 }
-            }
-            .swipeActions {
-                Button(role: .destructive) {
-                    store.removeBookmark(mangaID: item.mangaID)
-                } label: {
-                    IconLabel(title: Strings.Common.delete, icon: Ph.trash)
-                }
-            }
         }
     }
 
-    private func bookmarkSubtitle(_ item: Bookmark) -> String {
+    private func latestProgress(for mangaID: String) -> ChapterProgress? {
+        progressItems.first { $0.mangaID == mangaID }
+    }
+
+    private func bookmarkCard(_ item: Bookmark) -> some View {
+        let progress = latestProgress(for: item.mangaID)
+        let fraction: Double = {
+            guard let progress, progress.pageCount > 0 else { return 0 }
+            return min(1, Double(progress.pageIndex + 1) / Double(progress.pageCount))
+        }()
+
+        return VStack(alignment: .leading, spacing: Spacing.s) {
+            HStack(alignment: .top, spacing: Spacing.m) {
+                NavigationLink {
+                    SeriesDetailView(mangaID: item.mangaID, title: item.title, coverURL: item.coverURL)
+                } label: {
+                    HStack(alignment: .top, spacing: Spacing.m) {
+                        CoverThumb(url: URL(string: item.coverURL ?? ""), width: 56, height: 84)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.title)
+                                .font(.subheadline.weight(.semibold))
+                                .lineLimit(2)
+                            Text(bookmarkSubtitle(item, progress: progress))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            if progress != nil {
+                                ProgressView(value: fraction)
+                                    .frame(maxWidth: 160)
+                            }
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+
+                Spacer(minLength: 0)
+
+                Button {
+                    store.toggleMute(mangaID: item.mangaID)
+                } label: {
+                    PIcon(icon: (item.isMuted ?? false) ? Ph.bellSlash : Ph.bell, color: AppColor.textSecondary, size: 16)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel((item.isMuted ?? false) ? "Bunyikan pembaruan" : "Bisukan pembaruan")
+            }
+
+            if let progress {
+                NavigationLink {
+                    ReaderView(
+                        chapterID: progress.chapterID,
+                        mangaID: item.mangaID,
+                        mangaTitle: item.title,
+                        coverURL: item.coverURL
+                    )
+                } label: {
+                    Label { Text("Lanjut baca") } icon: { PIcon(icon: Ph.bookOpen, weight: .bold, size: 14) }
+                        .font(.caption.weight(.semibold))
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func bookmarkSubtitle(_ item: Bookmark, progress: ChapterProgress?) -> String {
         var parts = [item.readingStatus.label]
-        if let latest = item.latestChapterNumber {
+        if let progress {
+            parts.append("Ch. \(progress.chapterNumber) · hal \(progress.pageIndex + 1)/\(max(progress.pageCount, 1))")
+        } else if let latest = item.latestChapterNumber {
             parts.append("Ch. \(latest)")
         }
         return parts.joined(separator: " · ")
@@ -114,8 +192,6 @@ struct LibraryView: View {
 
     @ViewBuilder
     private var downloadRows: some View {
-        let done = downloadedItems.filter { $0.state == .done }
-
         Section {
             HStack {
                 Text("Pemakaian")
@@ -123,7 +199,7 @@ struct LibraryView: View {
                 Text(Formatters.bytes(downloads.totalBytes()))
                     .foregroundStyle(.secondary)
             }
-            if !done.isEmpty {
+            if !downloadedItems.isEmpty {
                 Button(role: .destructive) {
                     downloads.deleteAll()
                 } label: {
@@ -132,36 +208,106 @@ struct LibraryView: View {
             }
         }
 
-        if done.isEmpty {
-            Text("Belum ada chapter terunduh")
-                .foregroundStyle(.secondary)
+        if !activeQueue.isEmpty {
+            Section("Antrean (\(activeQueue.count))") {
+                ForEach(activeQueue, id: \.chapterID) { item in
+                    HStack(spacing: Spacing.m) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("\(item.mangaTitle) · Ch. \(item.chapterNumber)")
+                                .font(.subheadline.weight(.medium))
+                                .lineLimit(1)
+                            switch item.state {
+                            case .downloading:
+                                ProgressView(value: downloads.progress[item.chapterID] ?? 0)
+                            case .queued:
+                                Text("Menunggu antrean")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            case .failed:
+                                Text("Gagal mengunduh")
+                                    .font(.caption2)
+                                    .foregroundStyle(.orange)
+                            default:
+                                EmptyView()
+                            }
+                        }
+                        Spacer()
+                        Button {
+                            downloads.cancel(chapterID: item.chapterID)
+                        } label: {
+                            PIcon(icon: Ph.xCircle, color: AppColor.textSecondary, size: 18)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Batalkan unduhan")
+                    }
+                }
+            }
         }
 
-        ForEach(done, id: \.chapterID) { item in
-            NavigationLink {
-                ReaderView(
-                    chapterID: item.chapterID,
-                    mangaID: item.mangaID,
-                    mangaTitle: item.mangaTitle,
-                    coverURL: nil
-                )
-            } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(item.mangaTitle)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                    Text("Chapter \(item.chapterNumber) · \(Formatters.bytes(item.byteSize))")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+        if doneItems.isEmpty && activeQueue.isEmpty {
+            ContentUnavailableView {
+                Label { Text("Belum ada chapter terunduh") } icon: { PIcon(icon: Ph.downloadSimple, weight: .duotone, color: AppColor.textSecondary, size: 44) }
+            } description: {
+                Text("Unduh chapter dari halaman Detail untuk membaca tanpa jaringan.")
+            } actions: {
+                EmptyView()
+            }
+            .listRowSeparator(.hidden)
+        }
+
+        ForEach(groupedDownloads, id: \.mangaID) { group in
+            Section {
+                ForEach(group.items, id: \.chapterID) { item in
+                    NavigationLink {
+                        ReaderView(
+                            chapterID: item.chapterID,
+                            mangaID: item.mangaID,
+                            mangaTitle: item.mangaTitle,
+                            coverURL: nil
+                        )
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Chapter \(item.chapterNumber)")
+                                .font(.subheadline.weight(.medium))
+                            Text(Formatters.bytes(item.byteSize))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .swipeActions {
+                        Button(role: .destructive) {
+                            downloads.delete(chapterID: item.chapterID)
+                        } label: {
+                            IconLabel(title: Strings.Common.delete, icon: Ph.trash)
+                        }
+                    }
+                }
+            } header: {
+                HStack {
+                    Text(group.title)
+                    Spacer()
+                    Button("Hapus seri") {
+                        downloads.deleteSeries(mangaID: group.mangaID)
+                    }
+                    .font(.caption2)
                 }
             }
-            .swipeActions {
-                Button(role: .destructive) {
-                    downloads.delete(chapterID: item.chapterID)
-                } label: {
-                    IconLabel(title: Strings.Common.delete, icon: Ph.trash)
-                }
+        }
+    }
+
+    private var groupedDownloads: [(mangaID: String, title: String, items: [DownloadedChapter])] {
+        var order: [String] = []
+        var map: [String: (String, [DownloadedChapter])] = [:]
+        for item in doneItems {
+            if map[item.mangaID] == nil {
+                order.append(item.mangaID)
+                map[item.mangaID] = (item.mangaTitle, [])
             }
+            map[item.mangaID]?.1.append(item)
+        }
+        return order.compactMap { id in
+            guard let entry = map[id] else { return nil }
+            return (mangaID: id, title: entry.0, items: entry.1.sorted { $0.chapterNumber > $1.chapterNumber })
         }
     }
 
@@ -170,8 +316,22 @@ struct LibraryView: View {
     @ViewBuilder
     private var historyRows: some View {
         if progressItems.isEmpty {
-            Text("Belum ada riwayat baca")
-                .foregroundStyle(.secondary)
+            ContentUnavailableView {
+                Label { Text("Belum ada riwayat baca") } icon: { PIcon(icon: Ph.clockCounterClockwise, weight: .duotone, color: AppColor.textSecondary, size: 44) }
+            } description: {
+                Text("Riwayat chapter yang Anda buka akan muncul di sini.")
+            } actions: {
+                EmptyView()
+            }
+            .listRowSeparator(.hidden)
+        } else {
+            Section {
+                Button(role: .destructive) {
+                    store.clearHistory()
+                } label: {
+                    IconLabel(title: "Hapus semua riwayat", icon: Ph.trash)
+                }
+            }
         }
 
         ForEach(progressItems, id: \.chapterID) { item in
@@ -184,9 +344,7 @@ struct LibraryView: View {
                 )
             } label: {
                 HStack(spacing: Spacing.m) {
-                    RemoteImage(url: URL(string: item.coverURL ?? ""))
-                        .frame(width: 40, height: 60)
-                        .clipShape(RoundedRectangle(cornerRadius: Layout.radiusS, style: .continuous))
+                    CoverThumb(url: URL(string: item.coverURL ?? ""), width: 40, height: 60)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.mangaTitle)
                             .font(.subheadline.weight(.semibold))

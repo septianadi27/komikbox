@@ -97,6 +97,20 @@ final class DownloadManager {
         save()
     }
 
+    func cancel(chapterID: String) {
+        delete(chapterID: chapterID)
+    }
+
+    func deleteSeries(mangaID: String) {
+        let items = allRecords().filter { $0.mangaID == mangaID }
+        for item in items {
+            queue.removeAll { $0 == item.chapterID }
+            context.delete(item)
+        }
+        try? fileManager.removeItem(at: downloadsRoot.appendingPathComponent(mangaID, isDirectory: true))
+        save()
+    }
+
     func deleteAll() {
         queue.removeAll()
         for item in allRecords() {

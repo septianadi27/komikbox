@@ -47,6 +47,8 @@ struct HomeView: View {
                         feedSection
                     }
                     .padding(Spacing.l)
+                    .frame(maxWidth: 700)
+                    .frame(maxWidth: .infinity)
                 }
             }
             .navigationTitle(Strings.appName)
@@ -71,11 +73,9 @@ struct HomeView: View {
                     ProgressView()
                 }
             }
-            .task {
+            .task(id: settings.baseURLString) {
                 vm.configure(baseURL: settings.apiBaseURL)
-                if !vm.hasLoaded {
-                    await vm.load(store: store)
-                }
+                await vm.load(store: store)
             }
         }
     }
@@ -137,26 +137,36 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 SectionHeader(title: "Update")
                 ForEach(vm.updateItems, id: \.mangaID) { item in
-                    NavigationLink {
-                        SeriesDetailView(mangaID: item.mangaID, title: item.title, coverURL: item.coverURL)
-                    } label: {
-                        HStack(spacing: Spacing.m) {
-                            CoverThumb(url: URL(string: item.coverURL ?? ""), width: 44, height: 66)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(item.title)
-                                    .font(.subheadline.weight(.semibold))
-                                    .lineLimit(1)
-                                if let latest = item.latestChapterNumber {
-                                    Text("Chapter \(latest) baru")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
+                    HStack(spacing: Spacing.m) {
+                        NavigationLink {
+                            SeriesDetailView(mangaID: item.mangaID, title: item.title, coverURL: item.coverURL)
+                        } label: {
+                            HStack(spacing: Spacing.m) {
+                                CoverThumb(url: URL(string: item.coverURL ?? ""), width: 44, height: 66)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.title)
+                                        .font(.subheadline.weight(.semibold))
+                                        .lineLimit(1)
+                                    if let latest = item.latestChapterNumber {
+                                        Text("Chapter \(latest) baru")
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
                                 }
                             }
-                            Spacer()
-                            PIcon(icon: Ph.caretRight, weight: .bold, color: AppColor.textSecondary, size: 12)
+                        }
+                        .buttonStyle(.plain)
+                        Spacer()
+                        if let chapterID = item.latestChapterID, !chapterID.isEmpty {
+                            NavigationLink {
+                                ReaderView(chapterID: chapterID, mangaID: item.mangaID, mangaTitle: item.title, coverURL: item.coverURL)
+                            } label: {
+                                Text("Baca")
+                                    .font(.caption.weight(.semibold))
+                            }
+                            .buttonStyle(.bordered)
                         }
                     }
-                    .buttonStyle(.plain)
                 }
             }
         }
@@ -172,7 +182,7 @@ struct HomeView: View {
                         SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
                     } label: {
                         HeroCard(card: card)
-                            .frame(width: max(width, 240))
+                            .frame(width: max(width * 0.84, 240))
                     }
                     .buttonStyle(.plain)
                 }
@@ -185,17 +195,35 @@ struct HomeView: View {
     // MARK: - Tabs
 
     private var tabPicker: some View {
-        Picker("Mode", selection: Binding(
-            get: { vm.tab },
-            set: { newTab in
-                Task { await vm.select(tab: newTab) }
-            }
-        )) {
-            ForEach(HomeTab.allCases) { tab in
-                Text(tab.label).tag(tab)
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(HomeTab.allCases) { tab in
+                    Button {
+                        Task { await vm.select(tab: tab) }
+                    } label: {
+                        HStack(spacing: 5) {
+                            PIcon(icon: tabIcon(tab), weight: vm.tab == tab ? .fill : .regular, color: vm.tab == tab ? AppColor.accent : AppColor.textSecondary, size: 14)
+                            Text(tab.label)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(vm.tab == tab ? AppColor.accent : AppColor.textPrimary)
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 7)
+                        .background(Capsule().fill(vm.tab == tab ? AppColor.accent.opacity(0.14) : AppColor.surface))
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
-        .pickerStyle(.segmented)
+    }
+
+    private func tabIcon(_ tab: HomeTab) -> Ph {
+        switch tab {
+        case .recommendation: return Ph.sparkle
+        case .daily: return Ph.sun
+        case .weekly: return Ph.calendarDots
+        case .allTime: return Ph.trophy
+        }
     }
 
     @ViewBuilder
