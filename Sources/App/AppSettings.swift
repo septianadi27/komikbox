@@ -176,6 +176,7 @@ final class AppSettings {
         static let readingDirection = "settings.readingDirection"
         static let pinchZoom = "settings.pinchZoom"
         static let autoScrollSpeed = "settings.autoScrollSpeed"
+        static let qualityResetV2 = "settings.qualityResetV2"
     }
 
     private let defaults = UserDefaults.standard
@@ -199,7 +200,13 @@ final class AppSettings {
         let storedBase = d.string(forKey: Keys.baseURL) ?? AppSettings.defaultBaseURL
         baseURLString = storedBase.isEmpty ? AppSettings.defaultBaseURL : storedBase
         themeMode = ThemeMode(rawValue: d.string(forKey: Keys.theme) ?? "") ?? .system
-        downloadQuality = DownloadQuality(rawValue: d.string(forKey: Keys.downloadQuality) ?? "") ?? .normal
+        let storedQuality = DownloadQuality(rawValue: d.string(forKey: Keys.downloadQuality) ?? "") ?? .normal
+        let qualityResetDone = d.bool(forKey: Keys.qualityResetV2)
+        downloadQuality = qualityResetDone ? storedQuality : .normal
+        if !qualityResetDone {
+            d.set(DownloadQuality.normal.rawValue, forKey: Keys.downloadQuality)
+            d.set(true, forKey: Keys.qualityResetV2)
+        }
         readerMode = ReaderModePreference(rawValue: d.string(forKey: Keys.readerMode) ?? "") ?? .auto
         pageWidth = PageWidth(rawValue: d.string(forKey: Keys.pageWidth) ?? "") ?? .fit
         scrollSpeed = ScrollSpeed(rawValue: d.string(forKey: Keys.scrollSpeed) ?? "") ?? .normal

@@ -21,6 +21,8 @@ struct LibraryView: View {
     @State private var segment: Segment = .bookmarks
     @State private var statusFilter: ReadingStatus? = nil
     @State private var sort: BookmarkSort = .updated
+    @State private var windowBookmark = LoadWindow()
+    @State private var windowHistory = LoadWindow()
 
     private var activeQueue: [DownloadedChapter] {
         downloadedItems.filter { $0.state != .done }
@@ -101,8 +103,10 @@ struct LibraryView: View {
             .listRowSeparator(.hidden)
         }
 
-        ForEach(filtered, id: \.mangaID) { item in
-            bookmarkCard(item)
+        ForEach(Array(filtered.enumerated()), id: \.element.mangaID) { index, item in
+            bookmarkCard(item, shouldLoad: windowBookmark.shouldLoad(index))
+                .onAppear { windowBookmark.appear(index) }
+                .onDisappear { windowBookmark.disappear(index) }
                 .swipeActions {
                     Button(role: .destructive) {
                         store.removeBookmark(mangaID: item.mangaID)
@@ -117,7 +121,7 @@ struct LibraryView: View {
         progressItems.first { $0.mangaID == mangaID }
     }
 
-    private func bookmarkCard(_ item: Bookmark) -> some View {
+    private func bookmarkCard(_ item: Bookmark, shouldLoad: Bool = true) -> some View {
         let progress = latestProgress(for: item.mangaID)
         let fraction: Double = {
             guard let progress, progress.pageCount > 0 else { return 0 }
@@ -130,7 +134,7 @@ struct LibraryView: View {
                     SeriesDetailView(mangaID: item.mangaID, title: item.title, coverURL: item.coverURL)
                 } label: {
                     HStack(alignment: .top, spacing: Spacing.m) {
-                        CoverThumb(url: URL(string: item.coverURL ?? ""), width: 56, height: 84)
+                        CoverThumb(url: URL(string: item.coverURL ?? ""), width: 56, height: 84, shouldLoad: shouldLoad)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.title)
                                 .font(.subheadline.weight(.semibold))
@@ -355,7 +359,7 @@ struct LibraryView: View {
             }
         }
 
-        ForEach(progressItems, id: \.chapterID) { item in
+        ForEach(Array(progressItems.enumerated()), id: \.element.chapterID) { index, item in
             NavigationLink {
                 ReaderView(
                     chapterID: item.chapterID,
@@ -365,7 +369,7 @@ struct LibraryView: View {
                 )
             } label: {
                 HStack(spacing: Spacing.m) {
-                    CoverThumb(url: URL(string: item.coverURL ?? ""), width: 40, height: 60)
+                    CoverThumb(url: URL(string: item.coverURL ?? ""), width: 40, height: 60, shouldLoad: windowHistory.shouldLoad(index))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.mangaTitle)
                             .font(.subheadline.weight(.semibold))
@@ -376,6 +380,8 @@ struct LibraryView: View {
                     }
                 }
             }
+            .onAppear { windowHistory.appear(index) }
+            .onDisappear { windowHistory.disappear(index) }
             .swipeActions {
                 Button(role: .destructive) {
                     store.removeProgress(chapterID: item.chapterID)

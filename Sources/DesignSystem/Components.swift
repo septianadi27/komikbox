@@ -1,10 +1,32 @@
 import SwiftUI
 import Kingfisher
 
+/// Jendela muat: item hanya memuat gambar bila berada dalam buffer tertentu
+/// dari item yang terlihat di layar.
+@Observable
+@MainActor
+final class LoadWindow {
+    private(set) var visible: Set<Int> = []
+
+    func appear(_ index: Int) {
+        visible.insert(index)
+    }
+
+    func disappear(_ index: Int) {
+        visible.remove(index)
+    }
+
+    func shouldLoad(_ index: Int, buffer: Int = 2) -> Bool {
+        guard let lowest = visible.min(), let highest = visible.max() else { return false }
+        return index >= lowest - buffer && index <= highest + buffer
+    }
+}
+
 // MARK: - RemoteImage
 
 struct RemoteImage: View {
     let url: URL?
+    var shouldLoad: Bool = true
 
     @State private var monitor = NetworkMonitor.shared
     @State private var failure: ImageFailure?
@@ -27,7 +49,12 @@ struct RemoteImage: View {
     @ViewBuilder
     private func content(size: CGSize) -> some View {
         if let url {
-            if let failure {
+            if !shouldLoad {
+                VStack(spacing: 4) {
+                    PIcon(icon: Ph.image, weight: .light, color: AppColor.textSecondary, size: 18)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let failure {
                 failureContent(failure)
             } else {
                 KFImage(url)
@@ -97,13 +124,14 @@ struct CoverCard: View {
     var topLeftText: String? = nil
     var topLeftIcon: Ph? = nil
     var topLeftTint: Color = AppColor.accent
+    var shouldLoad: Bool = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Color.clear
                 .aspectRatio(Layout.coverAspect, contentMode: .fit)
                 .overlay {
-                    RemoteImage(url: coverURL)
+                    RemoteImage(url: coverURL, shouldLoad: shouldLoad)
                 }
                 .clipShape(RoundedRectangle(cornerRadius: Layout.coverCornerRadius, style: .continuous))
                 .overlay(alignment: .topTrailing) {
@@ -307,9 +335,10 @@ struct CoverThumb: View {
     let url: URL?
     var width: CGFloat = 64
     var height: CGFloat = 96
+    var shouldLoad: Bool = true
 
     var body: some View {
-        RemoteImage(url: url)
+        RemoteImage(url: url, shouldLoad: shouldLoad)
             .frame(width: width, height: height)
             .clipShape(RoundedRectangle(cornerRadius: Layout.radiusS, style: .continuous))
     }
@@ -317,6 +346,7 @@ struct CoverThumb: View {
 
 struct HeroCard: View {
     let card: MangaCard
+    var shouldLoad: Bool = true
 
     private var landscapeURL: URL? {
         if let raw = card.coverImageURL, !raw.isEmpty, let url = URL(string: raw) { return url }
@@ -325,7 +355,7 @@ struct HeroCard: View {
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            RemoteImage(url: landscapeURL)
+            RemoteImage(url: landscapeURL, shouldLoad: shouldLoad)
             LinearGradient(
                 colors: [Color.clear, Color.black.opacity(0.78)],
                 startPoint: .center,
@@ -394,11 +424,12 @@ struct MangaRow: View {
     let card: MangaCard
     var showsDescription: Bool = true
     var position: Int? = nil
+    var shouldLoad: Bool = true
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             ZStack(alignment: .topLeading) {
-                CoverThumb(url: card.coverURL, width: 64, height: 96)
+                CoverThumb(url: card.coverURL, width: 64, height: 96, shouldLoad: shouldLoad)
                     .overlay(alignment: .topTrailing) {
                         if let rate = card.userRate, rate > 0 {
                             CoverRatingBadge(rate: rate, compact: true)

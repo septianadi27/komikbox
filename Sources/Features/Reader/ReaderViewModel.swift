@@ -184,7 +184,7 @@ final class ReaderViewModel {
         guard let next = nextChapterID else { return }
         guard let detail = try? await api.chapterDetail(id: next) else { return }
         let pages = ImageURL.pages(chapter: detail, lowQuality: settings.lowQualityImages)
-        let urls = pages.prefix(4).map { $0.url }
+        let urls = pages.prefix(2).map { $0.url }
         guard !urls.isEmpty else { return }
         ImagePrefetcher(urls: Array(urls)).start()
     }

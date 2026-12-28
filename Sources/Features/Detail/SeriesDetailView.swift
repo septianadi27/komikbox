@@ -15,6 +15,7 @@ struct SeriesDetailView: View {
     @State private var segment: DetailSegment = .detail
     @State private var selectionMode = false
     @State private var selectedChapters = Set<String>()
+    @State private var windowSimilar = LoadWindow()
 
     var body: some View {
         ScrollView {
@@ -283,14 +284,16 @@ struct SeriesDetailView: View {
                 SectionHeader(title: "Komik Serupa", icon: Ph.images)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: Spacing.m) {
-                        ForEach(vm.similar) { card in
+                        ForEach(Array(vm.similar.enumerated()), id: \.element.id) { index, card in
                             NavigationLink {
                                 SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
                             } label: {
-                                CoverCard(title: card.title, coverURL: card.coverURL, subtitle: card.latestChapterNumber.map { "Ch. \(Formatters.chapter($0))" }, rating: card.userRate)
+                                CoverCard(title: card.title, coverURL: card.coverURL, subtitle: card.latestChapterNumber.map { "Ch. \(Formatters.chapter($0))" }, rating: card.userRate, shouldLoad: windowSimilar.shouldLoad(index))
                                     .frame(width: 104)
                             }
                             .buttonStyle(.plain)
+                            .onAppear { windowSimilar.appear(index) }
+                            .onDisappear { windowSimilar.disappear(index) }
                         }
                     }
                 }

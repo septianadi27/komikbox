@@ -5,6 +5,12 @@ struct HomeView: View {
     @Environment(LibraryStore.self) private var store
     @State private var vm = HomeViewModel()
     @State private var showSettings = false
+    @State private var windowContinue = LoadWindow()
+    @State private var windowUpdate = LoadWindow()
+    @State private var windowHero = LoadWindow()
+    @State private var windowReco = LoadWindow()
+    @State private var windowRank = LoadWindow()
+    @State private var windowFeed = LoadWindow()
 
     var body: some View {
         @Bindable var vm = vm
@@ -88,7 +94,7 @@ struct HomeView: View {
                 SectionHeader(title: "Lanjutkan", icon: Ph.bookOpen)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: Spacing.m) {
-                        ForEach(vm.continueItems) { item in
+                        ForEach(Array(vm.continueItems.enumerated()), id: \.element.id) { index, item in
                             NavigationLink {
                                 ReaderView(
                                     chapterID: item.chapterID,
@@ -97,9 +103,11 @@ struct HomeView: View {
                                     coverURL: item.coverURL?.absoluteString
                                 )
                             } label: {
-                                continueCard(item)
+                                continueCard(item, shouldLoad: windowContinue.shouldLoad(index))
                             }
                             .buttonStyle(.plain)
+                            .onAppear { windowContinue.appear(index) }
+                            .onDisappear { windowContinue.disappear(index) }
                         }
                     }
                 }
@@ -107,9 +115,9 @@ struct HomeView: View {
         }
     }
 
-    private func continueCard(_ item: ContinueItem) -> some View {
+    private func continueCard(_ item: ContinueItem, shouldLoad: Bool = true) -> some View {
         HStack(spacing: Spacing.m) {
-            CoverThumb(url: item.coverURL, width: 56, height: 84)
+            CoverThumb(url: item.coverURL, width: 56, height: 84, shouldLoad: shouldLoad)
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.title)
                     .font(.subheadline.weight(.semibold))
@@ -135,13 +143,13 @@ struct HomeView: View {
         if !vm.updateItems.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 SectionHeader(title: "Update", icon: Ph.sparkle)
-                ForEach(vm.updateItems, id: \.mangaID) { item in
+                ForEach(Array(vm.updateItems.enumerated()), id: \.element.mangaID) { index, item in
                     HStack(spacing: Spacing.m) {
                         NavigationLink {
                             SeriesDetailView(mangaID: item.mangaID, title: item.title, coverURL: item.coverURL)
                         } label: {
                             HStack(spacing: Spacing.m) {
-                                CoverThumb(url: URL(string: item.coverURL ?? ""), width: 44, height: 66)
+                                CoverThumb(url: URL(string: item.coverURL ?? ""), width: 44, height: 66, shouldLoad: windowUpdate.shouldLoad(index))
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(item.title)
                                         .font(.subheadline.weight(.semibold))
@@ -164,6 +172,8 @@ struct HomeView: View {
                             .buttonStyle(.bordered)
                         }
                     }
+                    .onAppear { windowUpdate.appear(index) }
+                    .onDisappear { windowUpdate.disappear(index) }
                 }
             }
         }
@@ -174,14 +184,16 @@ struct HomeView: View {
     private func heroSlider(width: CGFloat) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(spacing: 12) {
-                ForEach(vm.hero) { card in
+                ForEach(Array(vm.hero.enumerated()), id: \.element.id) { index, card in
                     NavigationLink {
                         SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
                     } label: {
-                        HeroCard(card: card)
+                        HeroCard(card: card, shouldLoad: windowHero.shouldLoad(index))
                             .frame(width: max(width * 0.84, 240))
                     }
                     .buttonStyle(.plain)
+                    .onAppear { windowHero.appear(index) }
+                    .onDisappear { windowHero.disappear(index) }
                 }
             }
             .scrollTargetLayout()
@@ -237,14 +249,16 @@ struct HomeView: View {
         if !vm.recommendations.isEmpty {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: Spacing.m) {
-                    ForEach(vm.recommendations) { card in
+                    ForEach(Array(vm.recommendations.enumerated()), id: \.element.id) { index, card in
                         NavigationLink {
                             SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
                         } label: {
-                            CoverCard(title: card.title, coverURL: card.coverURL, rating: card.userRate)
+                            CoverCard(title: card.title, coverURL: card.coverURL, rating: card.userRate, shouldLoad: windowReco.shouldLoad(index))
                                 .frame(width: 112)
                         }
                         .buttonStyle(.plain)
+                        .onAppear { windowReco.appear(index) }
+                        .onDisappear { windowReco.disappear(index) }
                     }
                 }
             }
@@ -268,11 +282,14 @@ struct HomeView: View {
                                 subtitle: card.latestChapterNumber.map { "Ch. \(Formatters.chapter($0))" },
                                 rating: card.userRate,
                                 topLeftText: "\(index + 1)",
-                                topLeftIcon: Ph.trophy
+                                topLeftIcon: Ph.trophy,
+                                shouldLoad: windowRank.shouldLoad(index)
                             )
                             .frame(width: 112)
                         }
                         .buttonStyle(.plain)
+                        .onAppear { windowRank.appear(index) }
+                        .onDisappear { windowRank.disappear(index) }
                     }
                 }
             }
@@ -294,13 +311,15 @@ struct HomeView: View {
                 }
             }
             LazyVStack(alignment: .leading, spacing: Spacing.l) {
-                ForEach(vm.feed) { card in
+                ForEach(Array(vm.feed.enumerated()), id: \.element.id) { index, card in
                     NavigationLink {
                         SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
                     } label: {
-                        MangaRow(card: card)
+                        MangaRow(card: card, shouldLoad: windowFeed.shouldLoad(index))
                     }
                     .buttonStyle(.plain)
+                    .onAppear { windowFeed.appear(index) }
+                    .onDisappear { windowFeed.disappear(index) }
                 }
             }
         }

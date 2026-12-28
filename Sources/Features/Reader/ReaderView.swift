@@ -140,7 +140,12 @@ struct ReaderView: View {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(Array(vm.pages.enumerated()), id: \.element.id) { index, page in
-                        pageView(page, width: width, height: pageHeight(page, width: width))
+                        pageView(
+                            page,
+                            width: width,
+                            height: pageHeight(page, width: width),
+                            shouldLoad: index >= vm.pageIndex - 2 && index <= vm.pageIndex + 2
+                        )
                             .id(page.url)
                             .background(
                                 GeometryReader { g in
@@ -361,12 +366,13 @@ struct ReaderView: View {
         return result
     }
 
-    private func pageView(_ page: PageImage, width: CGFloat, height: CGFloat, fill: Bool = false) -> some View {
+    private func pageView(_ page: PageImage, width: CGFloat, height: CGFloat, fill: Bool = false, shouldLoad: Bool = true) -> some View {
         PageImageView(
             page: page,
             state: vm.state(for: page.url),
             attempt: vm.attempts[page.url] ?? 0,
             fill: fill,
+            shouldLoad: shouldLoad,
             onSuccess: { vm.imageSucceeded(page.url) },
             onFailure: { error in vm.imageFailed(page.url, error: error) },
             onRetry: { vm.retry(page.url) }
@@ -584,6 +590,7 @@ struct PageImageView: View {
     let state: ImageState
     let attempt: Int
     var fill: Bool = false
+    var shouldLoad: Bool = true
     let onSuccess: () -> Void
     let onFailure: (Error) -> Void
     let onRetry: () -> Void
@@ -611,6 +618,7 @@ struct PageImageView: View {
                 case .failed(let failure):
                     failureView(failure)
                 case .loading, .success:
+                    if shouldLoad {
                     KFImage(page.url)
                         .placeholder { loadingPlaceholder }
                         .fade(duration: 0.15)
@@ -622,6 +630,9 @@ struct PageImageView: View {
                         .aspectRatio(contentMode: contentMode)
                         .clipped()
                         .id("\(page.url.absoluteString)-\(attempt)")
+                    } else {
+                        AppColor.surface.opacity(0.35)
+                    }
                 }
             }
         }

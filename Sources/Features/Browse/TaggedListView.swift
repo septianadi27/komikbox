@@ -7,21 +7,26 @@ struct TaggedListView: View {
 
     @Environment(AppSettings.self) private var settings
     @State private var vm = BrowseViewModel()
+    @State private var window = LoadWindow()
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Spacing.l) {
-                ForEach(vm.items) { card in
+                ForEach(Array(vm.items.enumerated()), id: \.element.id) { index, card in
                     NavigationLink {
                         SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
                     } label: {
-                        MangaRow(card: card)
+                        MangaRow(card: card, shouldLoad: window.shouldLoad(index))
                     }
                     .buttonStyle(.plain)
                     .onAppear {
+                        window.appear(index)
                         if card.mangaID == vm.items.last?.mangaID {
                             Task { await vm.loadMore() }
                         }
+                    }
+                    .onDisappear {
+                        window.disappear(index)
                     }
                 }
 

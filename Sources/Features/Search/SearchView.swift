@@ -6,6 +6,7 @@ struct SearchView: View {
     @Environment(LibraryStore.self) private var store
     @Query(sort: \SearchHistory.at, order: .reverse) private var history: [SearchHistory]
     @State private var vm = SearchViewModel()
+    @State private var window = LoadWindow()
 
     private var trimmed: String {
         vm.text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -89,13 +90,15 @@ struct SearchView: View {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 SectionHeader(title: "Saran", icon: Ph.sparkle)
                 LazyVStack(alignment: .leading, spacing: Spacing.l) {
-                    ForEach(vm.suggestions) { card in
+                    ForEach(Array(vm.suggestions.enumerated()), id: \.element.id) { index, card in
                         NavigationLink {
                             SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
                         } label: {
-                            MangaRow(card: card, showsDescription: false)
+                            MangaRow(card: card, showsDescription: false, shouldLoad: window.shouldLoad(index))
                         }
                         .buttonStyle(.plain)
+                        .onAppear { window.appear(index) }
+                        .onDisappear { window.disappear(index) }
                     }
                 }
             }
@@ -124,7 +127,7 @@ struct SearchView: View {
                     NavigationLink {
                         SeriesDetailView(mangaID: first.mangaID, title: first.title, coverURL: first.coverURL?.absoluteString)
                     } label: {
-                        MangaRow(card: first)
+                        MangaRow(card: first, shouldLoad: window.shouldLoad(0))
                             .padding(Spacing.s)
                             .background(
                                 RoundedRectangle(cornerRadius: Layout.radiusM, style: .continuous)
@@ -132,19 +135,23 @@ struct SearchView: View {
                             )
                     }
                     .buttonStyle(.plain)
+                    .onAppear { window.appear(0) }
+                    .onDisappear { window.disappear(0) }
                 }
                 if vm.results.count > 1 {
                     Text("LAINNYA")
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(.secondary)
                     LazyVStack(alignment: .leading, spacing: Spacing.l) {
-                        ForEach(vm.results.dropFirst()) { card in
+                        ForEach(Array(vm.results.enumerated()).dropFirst(), id: \.element.element.id) { index, card in
                             NavigationLink {
                                 SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
                             } label: {
-                                MangaRow(card: card)
+                                MangaRow(card: card, shouldLoad: window.shouldLoad(index))
                             }
                             .buttonStyle(.plain)
+                            .onAppear { window.appear(index) }
+                            .onDisappear { window.disappear(index) }
                         }
                     }
                 }
