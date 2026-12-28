@@ -134,6 +134,7 @@ final class ReaderViewModel {
     }
 
     func imageFailed(_ url: URL, error: Error) {
+        guard !ImageFailure.isCancellation(error) else { return }
         pageStates[url] = .failed(ImageFailure.classify(error))
     }
 

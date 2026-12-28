@@ -62,6 +62,23 @@ enum ImageFailure: Equatable {
         return .unknown
     }
 
+    /// True bila kegagalan hanya karena task dibatalkan (mis. sel daftar discroll keluar).
+    static func isCancellation(_ error: Error) -> Bool {
+        if let urlError = error as? URLError, urlError.code == .cancelled { return true }
+        if let kfError = error as? KingfisherError {
+            if case .requestError(let reason) = kfError {
+                if case .taskCancelled = reason { return true }
+            }
+            if case .responseError(let reason) = kfError {
+                if case .URLSessionError(let underlying) = reason,
+                   let urlError = underlying as? URLError, urlError.code == .cancelled {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
     private static func classifyURLError(_ error: URLError) -> ImageFailure {
         switch error.code {
         case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff:

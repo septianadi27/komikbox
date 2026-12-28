@@ -291,18 +291,30 @@ struct SeriesDetailView: View {
     @ViewBuilder
     private var chaptersSection: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            HStack {
+            HStack(spacing: Spacing.s) {
                 SectionHeader(title: "Daftar Chapter", icon: Ph.listDashes)
-                Button(vm.chapterOrderAscending ? "Terlama" : "Terbaru") {
+                Button {
                     vm.chapterOrderAscending.toggle()
+                } label: {
+                    Label {
+                        Text(vm.chapterOrderAscending ? "Terlama" : "Terbaru")
+                    } icon: {
+                        PIcon(icon: vm.chapterOrderAscending ? Ph.caretUp : Ph.caretDown, weight: .bold, size: 12)
+                    }
+                    .font(.caption)
                 }
-                .font(.caption)
                 .buttonStyle(.bordered)
-                Button(selectionMode ? "Batal" : "Pilih") {
+                Button {
                     selectionMode.toggle()
                     if !selectionMode { selectedChapters.removeAll() }
+                } label: {
+                    Label {
+                        Text(selectionMode ? "Batal" : "Pilih")
+                    } icon: {
+                        PIcon(icon: selectionMode ? Ph.x : Ph.checks, weight: .bold, size: 12)
+                    }
+                    .font(.caption)
                 }
-                .font(.caption)
                 .buttonStyle(.bordered)
             }
             if selectionMode {
@@ -319,14 +331,29 @@ struct SeriesDetailView: View {
                     .disabled(selectedChapters.isEmpty)
                 }
             }
-            if vm.chapters.count > 300 {
-                TextField("Cari nomor chapter", text: Binding(
+            HStack(spacing: 6) {
+                PIcon(icon: Ph.magnifyingGlass, color: AppColor.textSecondary, size: 14)
+                TextField("Cari chapter...", text: Binding(
                     get: { vm.chapterFilter },
                     set: { vm.chapterFilter = $0 }
                 ))
-                .textFieldStyle(.roundedBorder)
-                .keyboardType(.numberPad)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                if !vm.chapterFilter.isEmpty {
+                    Button {
+                        vm.chapterFilter = ""
+                    } label: {
+                        PIcon(icon: Ph.xCircle, color: AppColor.textSecondary, size: 14)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(
+                RoundedRectangle(cornerRadius: Layout.radiusS, style: .continuous)
+                    .fill(AppColor.surface)
+            )
             LazyVStack(spacing: 0) {
                 ForEach(vm.filteredChapters) { chapter in
                     chapterRow(chapter)
@@ -346,20 +373,25 @@ struct SeriesDetailView: View {
                         selectedChapters.insert(chapter.chapterID)
                     }
                 } label: {
-                    PIcon(icon: selectedChapters.contains(chapter.chapterID) ? Ph.checkSquare : Ph.square,
-                          weight: selectedChapters.contains(chapter.chapterID) ? .fill : .regular,
-                          color: selectedChapters.contains(chapter.chapterID) ? AppColor.accent : AppColor.textSecondary)
+                    HStack(spacing: Spacing.m) {
+                        PIcon(icon: selectedChapters.contains(chapter.chapterID) ? Ph.checkSquare : Ph.square,
+                              weight: selectedChapters.contains(chapter.chapterID) ? .fill : .regular,
+                              color: selectedChapters.contains(chapter.chapterID) ? AppColor.accent : AppColor.textSecondary,
+                              size: 20)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Chapter \(Formatters.chapter(chapter.chapterNumber))")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(AppColor.textPrimary)
+                            Text(Formatters.relative(chapter.releaseDate))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    if selectedChapters.contains(chapter.chapterID) {
-                        selectedChapters.remove(chapter.chapterID)
-                    } else {
-                        selectedChapters.insert(chapter.chapterID)
-                    }
-                }
             } else {
                 NavigationLink {
                     ReaderView(
@@ -400,26 +432,51 @@ struct SeriesDetailView: View {
 
     @ViewBuilder
     private func downloadControl(_ chapter: ChapterSummary) -> some View {
+        let _ = downloads.changeTick
         if let item = downloads.record(chapterID: chapter.chapterID) {
             switch item.state {
             case .done:
-                PIcon(icon: Ph.checkCircle, weight: .fill, color: .green)
+                Button {
+                    downloads.delete(chapterID: chapter.chapterID)
+                } label: {
+                    PIcon(icon: Ph.trash, weight: .fill, color: .red, size: 20)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Hapus unduhan chapter \(Formatters.chapter(chapter.chapterNumber))")
             case .downloading, .queued:
-                ProgressView(value: downloads.progress[chapter.chapterID] ?? 0)
-                    .frame(width: 32)
+                Button {
+                    downloads.cancel(chapterID: chapter.chapterID)
+                } label: {
+                    ZStack {
+                        ProgressView(value: downloads.progress[chapter.chapterID] ?? 0)
+                            .frame(width: 30)
+                        PIcon(icon: Ph.xCircle, color: AppColor.textSecondary, size: 12)
+                    }
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Batalkan unduhan chapter \(Formatters.chapter(chapter.chapterNumber))")
             case .failed:
                 Button {
                     download(chapter)
                 } label: {
-                    PIcon(icon: Ph.arrowsClockwise, color: .orange)
+                    PIcon(icon: Ph.arrowsClockwise, color: .orange, size: 20)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Ulangi unduh chapter \(Formatters.chapter(chapter.chapterNumber))")
             }
         } else {
             Button {
                 download(chapter)
             } label: {
-                PIcon(icon: Ph.downloadSimple, color: AppColor.textSecondary)
+                PIcon(icon: Ph.downloadSimple, color: AppColor.textSecondary, size: 20)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Unduh chapter \(Formatters.chapter(chapter.chapterNumber))")

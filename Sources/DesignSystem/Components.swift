@@ -40,7 +40,9 @@ struct RemoteImage: View {
                         failure = nil
                     }
                     .onFailure { error in
-                        failure = ImageFailure.classify(error)
+                        if !ImageFailure.isCancellation(error) {
+                            failure = ImageFailure.classify(error)
+                        }
                     }
                     .resizable()
                     .scaledToFill()

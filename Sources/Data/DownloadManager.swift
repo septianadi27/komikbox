@@ -7,6 +7,7 @@ import Kingfisher
 @MainActor
 final class DownloadManager {
     private(set) var progress: [String: Double] = [:]
+    private(set) var changeTick: Int = 0
 
     private let context: ModelContext
     private let settings: AppSettings
@@ -51,6 +52,7 @@ final class DownloadManager {
 
     private func save() {
         try? context.save()
+        changeTick += 1
     }
 
     // MARK: - Enqueue / cancel / delete

@@ -19,6 +19,7 @@ enum Ph: String {
     case caretDown = "caret-down"
     case caretLeft = "caret-left"
     case caretRight = "caret-right"
+    case caretUp = "caret-up"
     case check
     case checkCircle = "check-circle"
     case checkSquare = "check-square"
