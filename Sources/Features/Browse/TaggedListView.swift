@@ -1,5 +1,4 @@
 import SwiftUI
-import PhosphorSwift
 
 /// Daftar komik untuk satu tag (genre/tema/subformat) yang dipilih dari Detail.
 struct TaggedListView: View {
