@@ -119,11 +119,15 @@ struct CoverCard: View {
 
 struct SectionHeader: View {
     let title: String
+    var icon: Ph? = nil
     var actionTitle: String? = nil
     var action: (() -> Void)? = nil
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            if let icon {
+                PIcon(icon: icon, weight: .fill, color: AppColor.accent, size: 15)
+            }
             Text(title)
                 .font(.headline)
             Spacer()
@@ -236,6 +240,27 @@ struct TypeChip: View {
     }
 }
 
+struct BadgeView: View {
+    let text: String
+    var icon: Ph? = nil
+    var tint: Color = AppColor.accent
+    var filled: Bool = false
+
+    var body: some View {
+        HStack(spacing: 3) {
+            if let icon {
+                PIcon(icon: icon, weight: .fill, color: filled ? .white : tint, size: 10)
+            }
+            Text(text)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(filled ? .white : tint)
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+        .background(Capsule().fill(filled ? tint : tint.opacity(0.14)))
+    }
+}
+
 struct CoverThumb: View {
     let url: URL?
     var width: CGFloat = 64
@@ -289,12 +314,26 @@ struct HeroCard: View {
                     .lineLimit(2)
                 HStack(spacing: 6) {
                     if let format = card.formatText {
-                        Text(format)
-                            .font(.caption2.weight(.semibold))
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Capsule().fill(Color.white.opacity(0.22)))
-                            .foregroundStyle(.white)
+                        HStack(spacing: 3) {
+                            PIcon(icon: formatBadgeIcon(format), weight: .fill, color: .white, size: 10)
+                            Text(format)
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(.white)
+                        }
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(Color.white.opacity(0.22)))
+                    }
+                    if let badge = card.badgeText, !badge.isEmpty {
+                        HStack(spacing: 3) {
+                            PIcon(icon: Ph.sparkle, weight: .fill, color: .white, size: 10)
+                            Text(badge)
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(.white)
+                        }
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(Color.orange.opacity(0.85)))
                     }
                     if let latest = card.latestChapterNumber {
                         Text("Chapter \(Formatters.chapter(latest))")
@@ -334,19 +373,15 @@ struct MangaRow: View {
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(2)
                     .foregroundStyle(.primary)
-                HStack(spacing: 6) {
+                HStack(spacing: 5) {
                     if let format = card.formatText {
-                        TypeChip(text: format)
+                        BadgeView(text: format, icon: formatBadgeIcon(format), tint: AppColor.accent)
                     }
                     if let status = card.statusText {
-                        Text(status)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                        BadgeView(text: status, icon: statusBadgeIcon(status), tint: statusBadgeTint(status))
                     }
                     if let badge = card.badgeText, !badge.isEmpty {
-                        Text(badge)
-                            .font(.caption2.bold())
-                            .foregroundStyle(Color.accentColor)
+                        BadgeView(text: badge, icon: Ph.sparkle, tint: .orange)
                     }
                 }
                 HStack(spacing: 10) {
@@ -386,5 +421,32 @@ struct MangaRow: View {
             Spacer(minLength: 0)
         }
         .contentShape(Rectangle())
+    }
+}
+
+
+private func formatBadgeIcon(_ format: String) -> Ph {
+    switch format.lowercased() {
+    case "manhwa": return Ph.books
+    case "manhua": return Ph.paintBrush
+    default: return Ph.bookOpen
+    }
+}
+
+private func statusBadgeIcon(_ status: String) -> Ph {
+    switch status.lowercased() {
+    case "ongoing": return Ph.circleNotch
+    case "tamat": return Ph.sealCheck
+    case "hiatus": return Ph.pauseCircle
+    default: return Ph.tag
+    }
+}
+
+private func statusBadgeTint(_ status: String) -> Color {
+    switch status.lowercased() {
+    case "ongoing": return AppColor.accent
+    case "tamat": return .green
+    case "hiatus": return .orange
+    default: return AppColor.textSecondary
     }
 }

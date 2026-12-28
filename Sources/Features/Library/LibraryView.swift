@@ -135,9 +135,13 @@ struct LibraryView: View {
                             Text(item.title)
                                 .font(.subheadline.weight(.semibold))
                                 .lineLimit(2)
-                            Text(bookmarkSubtitle(item, progress: progress))
+                            HStack(spacing: 4) {
+                                BadgeView(text: item.readingStatus.label, icon: statusIcon(item.readingStatus), tint: statusTint(item.readingStatus))
+                            }
+                            Text(chapterSubtitle(item, progress: progress))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
+                                .lineLimit(1)
                             if progress != nil {
                                 ProgressView(value: fraction)
                                     .frame(maxWidth: 160)
@@ -177,14 +181,32 @@ struct LibraryView: View {
         .padding(.vertical, 4)
     }
 
-    private func bookmarkSubtitle(_ item: Bookmark, progress: ChapterProgress?) -> String {
-        var parts = [item.readingStatus.label]
+    private func chapterSubtitle(_ item: Bookmark, progress: ChapterProgress?) -> String {
         if let progress {
-            parts.append("Ch. \(progress.chapterNumber) · hal \(progress.pageIndex + 1)/\(max(progress.pageCount, 1))")
-        } else if let latest = item.latestChapterNumber {
-            parts.append("Ch. \(latest)")
+            return "Ch. \(progress.chapterNumber) · hal \(progress.pageIndex + 1)/\(max(progress.pageCount, 1))"
         }
-        return parts.joined(separator: " · ")
+        if let latest = item.latestChapterNumber {
+            return "Ch. \(latest)"
+        }
+        return ""
+    }
+
+    private func statusIcon(_ status: ReadingStatus) -> Ph {
+        switch status {
+        case .reading: return Ph.bookOpen
+        case .readLater: return Ph.hourglassMedium
+        case .completed: return Ph.sealCheck
+        case .drop: return Ph.prohibit
+        }
+    }
+
+    private func statusTint(_ status: ReadingStatus) -> Color {
+        switch status {
+        case .reading: return AppColor.accent
+        case .readLater: return .orange
+        case .completed: return .green
+        case .drop: return AppColor.textSecondary
+        }
     }
 
     // MARK: - Unduhan

@@ -97,16 +97,22 @@ struct SeriesDetailView: View {
                 }
 
                 if !vm.authors.isEmpty {
-                    Text("Author: " + vm.authors.joined(separator: ", "))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    HStack(spacing: 4) {
+                        PIcon(icon: Ph.penNib, color: AppColor.textSecondary, size: 11)
+                        Text(vm.authors.joined(separator: ", "))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
                 }
                 if !vm.artists.isEmpty {
-                    Text("Artist: " + vm.artists.joined(separator: ", "))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    HStack(spacing: 4) {
+                        PIcon(icon: Ph.paintBrush, color: AppColor.textSecondary, size: 11)
+                        Text(vm.artists.joined(separator: ", "))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
                 }
 
                 Text(statusLine)
@@ -228,7 +234,7 @@ struct SeriesDetailView: View {
     private var similarSection: some View {
         if !vm.similar.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.m) {
-                SectionHeader(title: "Komik Serupa")
+                SectionHeader(title: "Komik Serupa", icon: Ph.images)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: Spacing.m) {
                         ForEach(vm.similar) { card in
@@ -252,7 +258,7 @@ struct SeriesDetailView: View {
     private var chaptersSection: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             HStack {
-                SectionHeader(title: "Daftar Chapter")
+                SectionHeader(title: "Daftar Chapter", icon: Ph.listDashes)
                 Button(vm.chapterOrderAscending ? "Terlama" : "Terbaru") {
                     vm.chapterOrderAscending.toggle()
                 }
@@ -335,24 +341,12 @@ struct SeriesDetailView: View {
                             Text("Chapter \(Formatters.chapter(chapter.chapterNumber))")
                                 .font(.subheadline.weight(.medium))
                             if chapter.chapterID == vm.chapters.first?.chapterID {
-                                Text("Baru")
-                                    .font(.caption2.weight(.semibold))
-                                    .padding(.horizontal, 5)
-                                    .padding(.vertical, 1)
-                                    .background(Capsule().fill(AppColor.accent.opacity(0.16)))
-                                    .foregroundStyle(AppColor.accent)
+                                BadgeView(text: "Baru", icon: Ph.sparkle, tint: AppColor.accent)
                             }
                             if vm.progressByChapter[chapter.chapterID]?.isCompleted == true {
-                                Text("Dibaca")
-                                    .font(.caption2)
-                                    .padding(.horizontal, 5)
-                                    .padding(.vertical, 1)
-                                    .background(Capsule().fill(AppColor.surface))
-                                    .foregroundStyle(.secondary)
+                                BadgeView(text: "Dibaca", icon: Ph.sealCheck, tint: .green)
                             } else if vm.progressByChapter[chapter.chapterID] != nil {
-                                Text("Sebagian")
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
+                                BadgeView(text: "Sebagian", icon: Ph.clockCounterClockwise, tint: AppColor.textSecondary)
                             }
                         }
                         Text(Formatters.relative(chapter.releaseDate))

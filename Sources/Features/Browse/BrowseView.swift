@@ -10,12 +10,12 @@ struct BrowseView: View {
         sortOptions.first(where: { $0.value == vm.query.sort })?.label ?? "Urutan"
     }
 
-    private let sortOptions: [(value: String, label: String)] = [
-        ("latest", "Update terbaru"),
-        ("new_manga", "Seri terbaru"),
-        ("popularity", "Paling populer"),
-        ("rating", "Rating tertinggi"),
-        ("title", "A-Z")
+    private let sortOptions: [(value: String, label: String, order: String)] = [
+        ("latest", "Update terbaru", "desc"),
+        ("new_manga", "Seri terbaru", "desc"),
+        ("popularity", "Paling populer", "desc"),
+        ("rating", "Rating tertinggi", "desc"),
+        ("title", "A-Z", "asc")
     ]
 
     var body: some View {
@@ -88,6 +88,7 @@ struct BrowseView: View {
                         ForEach(sortOptions, id: \.value) { option in
                             Button {
                                 vm.query.sort = option.value
+                                vm.query.order = option.order
                                 Task { await vm.reload() }
                             } label: {
                                 if vm.query.sort == option.value {

@@ -57,22 +57,24 @@ struct SearchView: View {
         if !history.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 HStack {
-                    SectionHeader(title: "Riwayat pencarian")
+                    SectionHeader(title: "Riwayat pencarian", icon: Ph.clockCounterClockwise)
                     Button("Hapus semua") {
                         store.clearSearchHistory()
                     }
                     .font(.caption)
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 8)], alignment: .leading, spacing: 8) {
-                    ForEach(history) { item in
-                        FilterChip(title: item.query, isOn: false) {
-                            vm.text = item.query
-                        }
-                        .contextMenu {
-                            Button(role: .destructive) {
-                                store.removeSearch(item.query)
-                            } label: {
-                                IconLabel(title: Strings.Common.delete, icon: Ph.trash)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(history) { item in
+                            FilterChip(title: item.query, isOn: false) {
+                                vm.text = item.query
+                            }
+                            .contextMenu {
+                                Button(role: .destructive) {
+                                    store.removeSearch(item.query)
+                                } label: {
+                                    IconLabel(title: Strings.Common.delete, icon: Ph.trash)
+                                }
                             }
                         }
                     }
@@ -85,7 +87,7 @@ struct SearchView: View {
     private func suggestionsSection(width: CGFloat) -> some View {
         if !vm.suggestions.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.m) {
-                SectionHeader(title: "Saran")
+                SectionHeader(title: "Saran", icon: Ph.sparkle)
                 LazyVStack(alignment: .leading, spacing: Spacing.l) {
                     ForEach(vm.suggestions) { card in
                         NavigationLink {

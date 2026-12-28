@@ -85,7 +85,7 @@ struct HomeView: View {
     private var continueSection: some View {
         if !vm.continueItems.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.m) {
-                SectionHeader(title: "Lanjutkan")
+                SectionHeader(title: "Lanjutkan", icon: Ph.bookOpen)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: Spacing.m) {
                         ForEach(vm.continueItems) { item in
@@ -134,7 +134,7 @@ struct HomeView: View {
     private var updateSection: some View {
         if !vm.updateItems.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.s) {
-                SectionHeader(title: "Update")
+                SectionHeader(title: "Update", icon: Ph.sparkle)
                 ForEach(vm.updateItems, id: \.mangaID) { item in
                     HStack(spacing: Spacing.m) {
                         NavigationLink {
@@ -147,9 +147,7 @@ struct HomeView: View {
                                         .font(.subheadline.weight(.semibold))
                                         .lineLimit(1)
                                     if let latest = item.latestChapterNumber {
-                                        Text("Chapter \(latest) baru")
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
+                                        BadgeView(text: "Chapter \(latest) baru", icon: Ph.sparkle, tint: .orange)
                                     }
                                 }
                             }
@@ -249,14 +247,25 @@ struct HomeView: View {
         if vm.isLoadingTab {
             ProgressView().frame(maxWidth: .infinity).padding()
         } else {
-            LazyVStack(alignment: .leading, spacing: Spacing.l) {
-                ForEach(Array(vm.rankItems.enumerated()), id: \.element.id) { index, card in
-                    NavigationLink {
-                        SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
-                    } label: {
-                        MangaRow(card: card, showsDescription: false, position: index + 1)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: Spacing.m) {
+                    ForEach(Array(vm.rankItems.enumerated()), id: \.element.id) { index, card in
+                        NavigationLink {
+                            SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
+                        } label: {
+                            CoverCard(
+                                title: card.title,
+                                coverURL: card.coverURL,
+                                subtitle: card.latestChapterNumber.map { "Ch. \(Formatters.chapter($0))" }
+                            )
+                            .frame(width: 112)
+                            .overlay(alignment: .topLeading) {
+                                BadgeView(text: "\(index + 1)", icon: Ph.trophy, tint: AppColor.accent, filled: true)
+                                    .padding(6)
+                            }
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
             }
         }
@@ -266,7 +275,7 @@ struct HomeView: View {
 
     private var feedSection: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            SectionHeader(title: "Update terbaru")
+            SectionHeader(title: "Update terbaru", icon: Ph.clockCounterClockwise)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(FeedChip.allCases) { chip in

@@ -8,6 +8,8 @@ enum Ph: String {
     case arrowsOutLineHorizontal = "arrows-out-line-horizontal"
     case bell
     case bellSlash = "bell-slash"
+    case books
+    case circleNotch = "circle-notch"
     case book
     case bookmarkSimple = "bookmark-simple"
     case bookOpen = "book-open"
@@ -26,6 +28,7 @@ enum Ph: String {
     case eye
     case funnelSimple = "funnel-simple"
     case gearSix = "gear-six"
+    case hourglassMedium = "hourglass-medium"
     case globeHemisphereWest = "globe-hemisphere-west"
     case image
     case images
@@ -35,8 +38,13 @@ enum Ph: String {
     case lockSimple = "lock-simple"
     case magnifyingGlass = "magnifying-glass"
     case magnifyingGlassPlus = "magnifying-glass-plus"
+    case paintBrush = "paint-brush"
     case pauseCircle = "pause-circle"
+    case penNib = "pen-nib"
     case playCircle = "play-circle"
+    case prohibit
+    case sealCheck = "seal-check"
+    case tag
     case scroll
     case slidersHorizontal = "sliders-horizontal"
     case sparkle
@@ -44,6 +52,7 @@ enum Ph: String {
     case star
     case sun
     case trash
+    case trendUp = "trend-up"
     case trophy
     case uploadSimple = "upload-simple"
     case warning
