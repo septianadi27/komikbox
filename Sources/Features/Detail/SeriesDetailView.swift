@@ -1,5 +1,4 @@
 import SwiftUI
-import PhosphorSwift
 
 struct SeriesDetailView: View {
     let mangaID: String

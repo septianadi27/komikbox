@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftData
-import PhosphorSwift
 
 struct ReaderSettingsSheet: View {
     var format: String? = nil

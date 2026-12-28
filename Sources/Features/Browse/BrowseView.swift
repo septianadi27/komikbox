@@ -1,5 +1,4 @@
 import SwiftUI
-import PhosphorSwift
 
 struct BrowseView: View {
     @Environment(AppSettings.self) private var settings

@@ -1,5 +1,4 @@
 import SwiftUI
-import PhosphorSwift
 
 struct OnboardingView: View {
     let onDone: () -> Void

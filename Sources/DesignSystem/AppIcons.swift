@@ -1,5 +1,68 @@
 import SwiftUI
-import PhosphorSwift
+
+/// Semua ikon Phosphor yang dipakai aplikasi (disalin ke katalog aset lokal,
+/// sehingga IPA tidak membawa 9.108 ikon paket PhosphorSwift).
+enum Ph: String {
+    case arrowsClockwise = "arrows-clockwise"
+    case arrowsDownUp = "arrows-down-up"
+    case arrowsOutLineHorizontal = "arrows-out-line-horizontal"
+    case bell
+    case bellSlash = "bell-slash"
+    case book
+    case bookmarkSimple = "bookmark-simple"
+    case bookOpen = "book-open"
+    case bookOpenText = "book-open-text"
+    case broom
+    case calendarDots = "calendar-dots"
+    case caretDown = "caret-down"
+    case caretLeft = "caret-left"
+    case caretRight = "caret-right"
+    case check
+    case checkCircle = "check-circle"
+    case checkSquare = "check-square"
+    case clockCounterClockwise = "clock-counter-clockwise"
+    case cloudSlash = "cloud-slash"
+    case downloadSimple = "download-simple"
+    case eye
+    case funnelSimple = "funnel-simple"
+    case gearSix = "gear-six"
+    case globeHemisphereWest = "globe-hemisphere-west"
+    case image
+    case images
+    case infinity
+    case lightning
+    case listDashes = "list-dashes"
+    case lockSimple = "lock-simple"
+    case magnifyingGlass = "magnifying-glass"
+    case magnifyingGlassPlus = "magnifying-glass-plus"
+    case pauseCircle = "pause-circle"
+    case playCircle = "play-circle"
+    case scroll
+    case slidersHorizontal = "sliders-horizontal"
+    case sparkle
+    case square
+    case star
+    case sun
+    case trash
+    case trophy
+    case uploadSimple = "upload-simple"
+    case warning
+    case wifiSlash = "wifi-slash"
+    case x
+    case xCircle = "x-circle"
+
+    enum IconWeight: String {
+        case regular, light, bold, fill, duotone
+    }
+
+    func weight(_ weight: IconWeight) -> Image {
+        let name = "ph-\(rawValue)-\(weight.rawValue)"
+        if UIImage(named: name) != nil {
+            return Image(name)
+        }
+        return Image("ph-\(rawValue)-regular")
+    }
+}
 
 /// Satu pintu ikon: nama ikon hanya ditulis di sini.
 enum AppIcon {

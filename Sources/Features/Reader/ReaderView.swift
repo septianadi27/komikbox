@@ -1,7 +1,6 @@
 import SwiftUI
 import UIKit
 import Kingfisher
-import PhosphorSwift
 
 private struct PageFrameKey: PreferenceKey {
     static var defaultValue: [Int: CGRect] = [:]
