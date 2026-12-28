@@ -32,31 +32,18 @@ struct SettingsView: View {
                             Text(quality.label).tag(quality)
                         }
                     }
-                    Picker("Mode baca", selection: $s.readerMode) {
-                        ForEach(ReaderModePreference.allCases) { mode in
-                            Text(mode.label).tag(mode)
-                        }
-                    }
-                    Picker("Lebar halaman", selection: $s.pageWidth) {
-                        ForEach(PageWidth.allCases) { width in
-                            Text(width.label).tag(width)
-                        }
-                    }
                     Picker("Latar baca", selection: $s.readingBackground) {
                         ForEach(ReadingBackground.allCases) { item in
                             Text(item.label).tag(item)
                         }
                     }
-                    Picker("Arah baca", selection: $s.readingDirection) {
-                        ForEach(ReadingDirection.allCases) { item in
-                            Text(item.label).tag(item)
-                        }
-                    }
-                    Toggle("Cubit untuk zoom", isOn: $s.pinchZoom)
-                    Picker("Kecepatan autoscroll", selection: $s.scrollSpeed) {
-                        ForEach(ScrollSpeed.allCases) { speed in
-                            Text(speed.label).tag(speed)
-                        }
+                    HStack(spacing: Spacing.s) {
+                        Text("Kecepatan autoscroll")
+                        Slider(value: $s.autoScrollSpeed, in: 15...240, step: 5)
+                        Text("\(Int(s.autoScrollSpeed)) pt/dtk")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .frame(width: 64, alignment: .trailing)
                     }
                     Toggle("Lanjut otomatis (Infinity Chapter)", isOn: $s.autoNext)
                     Picker("Jeda sebelum lanjut", selection: $s.autoNextDelay) {
@@ -64,7 +51,7 @@ struct SettingsView: View {
                         Text("3 detik").tag(3)
                         Text("5 detik").tag(5)
                     }
-                    Text("Format Manhwa/Manhua default Gulir.")
+                    Text("Mode baca Gulir (default). Manhwa/Manhua selalu Gulir.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

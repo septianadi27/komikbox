@@ -175,6 +175,7 @@ final class AppSettings {
         static let readingBackground = "settings.readingBackground"
         static let readingDirection = "settings.readingDirection"
         static let pinchZoom = "settings.pinchZoom"
+        static let autoScrollSpeed = "settings.autoScrollSpeed"
     }
 
     private let defaults = UserDefaults.standard
@@ -191,6 +192,7 @@ final class AppSettings {
     var readingBackground: ReadingBackground { didSet { defaults.set(readingBackground.rawValue, forKey: Keys.readingBackground) } }
     var readingDirection: ReadingDirection { didSet { defaults.set(readingDirection.rawValue, forKey: Keys.readingDirection) } }
     var pinchZoom: Bool { didSet { defaults.set(pinchZoom, forKey: Keys.pinchZoom) } }
+    var autoScrollSpeed: Double { didSet { defaults.set(autoScrollSpeed, forKey: Keys.autoScrollSpeed) } }
 
     init() {
         let d = UserDefaults.standard
@@ -207,6 +209,7 @@ final class AppSettings {
         readingBackground = ReadingBackground(rawValue: d.string(forKey: Keys.readingBackground) ?? "") ?? .system
         readingDirection = ReadingDirection(rawValue: d.string(forKey: Keys.readingDirection) ?? "") ?? .ltr
         pinchZoom = d.object(forKey: Keys.pinchZoom) as? Bool ?? true
+        autoScrollSpeed = d.object(forKey: Keys.autoScrollSpeed) as? Double ?? 55
     }
 
     var apiBaseURL: URL {

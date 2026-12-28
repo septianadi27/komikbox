@@ -59,8 +59,8 @@ struct ReaderView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let spread = settings.readerMode == .spread && geo.size.width >= 700 && geo.size.width > geo.size.height
-            let mode = vm.mode(settings: settings, format: format, isWideLandscape: spread)
+            // Mode baca: Gulir saja (default & satu-satunya).
+            let mode: ReaderMode = .scroll
 
             ZStack {
                 readerBackground.ignoresSafeArea()
@@ -165,6 +165,16 @@ struct ReaderView: View {
                 .scrollTargetLayout()
             }
             .coordinateSpace(name: "readerScroll")
+            .overlay(alignment: .top) {
+                LinearGradient(colors: [readerBackground, readerBackground.opacity(0)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 44)
+                    .allowsHitTesting(false)
+            }
+            .overlay(alignment: .bottom) {
+                LinearGradient(colors: [readerBackground.opacity(0), readerBackground], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 44)
+                    .allowsHitTesting(false)
+            }
             .scrollPosition(id: $scrollID)
             .onPreferenceChange(PageFrameKey.self) { frames in
                 handleFrames(frames)
@@ -183,7 +193,7 @@ struct ReaderView: View {
             .task(id: autoScrollOn) {
                 guard autoScrollOn else { return }
                 while autoScrollOn && !Task.isCancelled {
-                    try? await Task.sleep(nanoseconds: 100_000_000)
+                    try? await Task.sleep(nanoseconds: 16_666_666)
                     if Task.isCancelled || !autoScrollOn { break }
                     tickAutoScroll(proxy: proxy, width: width)
                 }
@@ -239,7 +249,8 @@ struct ReaderView: View {
         let heights = vm.pages.map { pageHeight($0, width: width) }
         let total = heights.reduce(0, +)
         guard total > 0 else { return }
-        autoOffset = min(autoOffset + Double(settings.scrollSpeed.pointsPerSecond) * 0.1, total)
+        // 60 fps, langkah kecil tanpa animasi supaya gerakan konsisten.
+        autoOffset = min(autoOffset + settings.autoScrollSpeed / 60.0, total)
         if autoOffset >= total - 1 {
             autoScrollOn = false
             return
@@ -248,13 +259,7 @@ struct ReaderView: View {
         for (index, height) in heights.enumerated() {
             if remaining < height || index == heights.count - 1 {
                 let fraction = height > 0 ? max(0, min(remaining / height, 1)) : 0
-                if reduceMotion {
-                    proxy.scrollTo(vm.pages[index].url, anchor: UnitPoint(x: 0.5, y: fraction))
-                } else {
-                    withAnimation(.linear(duration: 0.1)) {
-                        proxy.scrollTo(vm.pages[index].url, anchor: UnitPoint(x: 0.5, y: fraction))
-                    }
-                }
+                proxy.scrollTo(vm.pages[index].url, anchor: UnitPoint(x: 0.5, y: fraction))
                 return
             }
             remaining -= height
@@ -435,6 +440,20 @@ struct ReaderView: View {
             .background(.ultraThinMaterial)
 
             Spacer()
+
+            if autoScrollOn {
+                HStack(spacing: Spacing.s) {
+                    PIcon(icon: Ph.gauge, color: AppColor.textSecondary, size: 14)
+                    Slider(value: Binding(get: { settings.autoScrollSpeed }, set: { settings.autoScrollSpeed = $0 }), in: 15...240, step: 5)
+                    Text("\(Int(settings.autoScrollSpeed))")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .frame(width: 28, alignment: .trailing)
+                }
+                .padding(.horizontal, Spacing.l)
+                .padding(.vertical, 6)
+                .background(.ultraThinMaterial)
+            }
 
             HStack(spacing: Spacing.l) {
                 Button {

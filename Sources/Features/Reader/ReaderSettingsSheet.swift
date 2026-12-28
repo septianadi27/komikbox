@@ -17,41 +17,20 @@ struct ReaderSettingsSheet: View {
 
         NavigationStack {
             Form {
-                Section {
-                    HStack(spacing: 8) {
-                        ForEach(ReaderModePreference.allCases) { mode in
-                            modeCard(mode, settings: s)
-                        }
-                    }
-                    if isLockedToScroll {
-                        Label { Text("Komik format Manhwa/Manhua hanya bisa dibaca mode Gulir.") } icon: { PIcon(icon: Ph.lockSimple, size: 14) }
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Text("Format Manhwa/Manhua default Gulir.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                } header: {
-                    Text("Mode baca")
-                }
-
-                Section("Lebar halaman") {
-                    Picker("Lebar halaman", selection: $s.pageWidth) {
-                        ForEach(PageWidth.allCases) { width in
-                            Text(width.label).tag(width)
-                        }
-                    }
-                    .pickerStyle(.segmented)
+                Section("Mode baca") {
+                    Text("Gulir (default). Kecepatan & lanjut otomatis diatur di bawah.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
 
                 Section("Kecepatan autoscroll") {
-                    HStack(spacing: 8) {
-                        ForEach(ScrollSpeed.allCases) { speed in
-                            FilterChip(title: speed.label, isOn: s.scrollSpeed == speed) {
-                                s.scrollSpeed = speed
-                            }
-                        }
+                    HStack(spacing: Spacing.s) {
+                        PIcon(icon: Ph.gauge, color: AppColor.textSecondary, size: 14)
+                        Slider(value: $s.autoScrollSpeed, in: 15...240, step: 5)
+                        Text("\(Int(s.autoScrollSpeed)) pt/dtk")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .frame(width: 64, alignment: .trailing)
                     }
                 }
 
@@ -75,18 +54,6 @@ struct ReaderSettingsSheet: View {
                             Text(item.label).tag(item)
                         }
                     }
-                    Picker("Arah baca", selection: $s.readingDirection) {
-                        ForEach(ReadingDirection.allCases) { item in
-                            Text(item.label).tag(item)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    Toggle(isOn: $s.pinchZoom) {
-                        Label { Text("Cubit untuk zoom") } icon: { PIcon(icon: Ph.magnifyingGlassPlus, size: 16) }
-                    }
-                    Text("Arah baca berlaku untuk mode Per halaman/Dua halaman.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
             }
             .navigationTitle("Pengaturan baca")
@@ -99,54 +66,8 @@ struct ReaderSettingsSheet: View {
         }
     }
 
-    private func modeCard(_ mode: ReaderModePreference, settings s: AppSettings) -> some View {
-        let selected = s.readerMode == mode
-        let locked = isLockedToScroll && mode != .scroll
-        return Button {
-            if !locked { s.readerMode = mode }
-        } label: {
-            VStack(spacing: 6) {
-                PIcon(icon: icon(for: mode), weight: selected ? .fill : .regular, color: selected ? AppColor.accent : AppColor.textSecondary, size: 20)
-                Text(shortLabel(mode))
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(selected ? AppColor.accent : AppColor.textPrimary)
-                if locked {
-                    PIcon(icon: Ph.lockSimple, color: AppColor.textSecondary, size: 11)
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 10)
-            .background(
-                RoundedRectangle(cornerRadius: Layout.radiusM, style: .continuous)
-                    .fill(selected ? AppColor.accent.opacity(0.14) : AppColor.surface)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Layout.radiusM, style: .continuous)
-                    .stroke(selected ? AppColor.accent : Color.clear, lineWidth: 1.5)
-            )
-        }
-        .buttonStyle(.plain)
-        .opacity(locked ? 0.55 : 1)
-    }
-
-    private func shortLabel(_ mode: ReaderModePreference) -> String {
-        switch mode {
-        case .auto: return "Auto"
-        case .scroll: return "Gulir"
-        case .paged: return "Halaman"
-        case .spread: return "Dua hal."
-        }
-    }
-
-    private func icon(for mode: ReaderModePreference) -> Ph {
-        switch mode {
-        case .auto: return Ph.lightning
-        case .scroll: return Ph.scroll
-        case .paged: return Ph.book
-        case .spread: return Ph.arrowsOutLineHorizontal
-        }
-    }
 }
+
 
 struct ReaderChapterListSheet: View {
     let mangaID: String

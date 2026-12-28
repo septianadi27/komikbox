@@ -34,6 +34,7 @@ struct SeriesDetailView: View {
                     )
                 } else {
                     header
+                    actionButtons
                     Picker("Segmen", selection: $segment) {
                         ForEach(DetailSegment.allCases) { item in
                             Text(item.rawValue).tag(item)
@@ -119,29 +120,6 @@ struct SeriesDetailView: View {
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.secondary)
 
-                if let chapter = vm.continueChapter(store: store) {
-                    NavigationLink {
-                        ReaderView(
-                            chapterID: chapter.chapterID,
-                            mangaID: mangaID,
-                            mangaTitle: vm.detail?.title ?? title ?? "",
-                            coverURL: vm.detail?.coverURL?.absoluteString ?? coverURL,
-                            format: vm.detail?.taxonomy?["Format"]?.first?.name
-                        )
-                    } label: {
-                        Label { Text(vm.progressByChapter.isEmpty ? "Mulai baca" : "Lanjutkan") } icon: { PIcon(icon: Ph.bookOpen, weight: .bold, size: 16) }
-                            .font(.subheadline.weight(.semibold))
-                    }
-                    .buttonStyle(.borderedProminent)
-                }
-
-                Button {
-                    showBookmarkSheet = true
-                } label: {
-                    Label { Text(vm.bookmark.map { $0.readingStatus.label } ?? "Bookmark") } icon: { PIcon(icon: Ph.bookmarkSimple, weight: vm.bookmark == nil ? .regular : .fill, size: 16) }
-                        .font(.subheadline)
-                }
-                .buttonStyle(.bordered)
             }
         }
     }
@@ -159,6 +137,41 @@ struct SeriesDetailView: View {
         }
         if let year = vm.detail?.releaseYear, !year.isEmpty { parts.append(year) }
         return parts.joined(separator: " · ")
+    }
+
+    // MARK: - Actions
+
+    @ViewBuilder
+    private var actionButtons: some View {
+        HStack(spacing: Spacing.m) {
+            if let chapter = vm.continueChapter(store: store) {
+                NavigationLink {
+                    ReaderView(
+                        chapterID: chapter.chapterID,
+                        mangaID: mangaID,
+                        mangaTitle: vm.detail?.title ?? title ?? "",
+                        coverURL: vm.detail?.coverURL?.absoluteString ?? coverURL,
+                        format: vm.detail?.taxonomy?["Format"]?.first?.name
+                    )
+                } label: {
+                    Label { Text(vm.progressByChapter.isEmpty ? "Mulai baca" : "Lanjutkan") } icon: { PIcon(icon: Ph.bookOpen, weight: .bold, size: 16) }
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+            }
+            Button {
+                showBookmarkSheet = true
+            } label: {
+                Label { Text(vm.bookmark.map { $0.readingStatus.label } ?? "Bookmark") } icon: { PIcon(icon: Ph.bookmarkSimple, weight: vm.bookmark == nil ? .regular : .fill, size: 16) }
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            .tint(vm.bookmark == nil ? AppColor.accent : AppColor.textSecondary)
+        }
     }
 
     // MARK: - Stats
@@ -190,22 +203,43 @@ struct SeriesDetailView: View {
         let genres = vm.detail?.taxonomy?["Genre"] ?? []
         let themes = vm.detail?.taxonomy?["Theme"] ?? []
         let subformats = vm.detail?.taxonomy?["Subformat"] ?? []
-        let all = genres + themes + subformats
-        if !all.isEmpty {
+        if !(genres.isEmpty && themes.isEmpty && subformats.isEmpty) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
-                    ForEach(Array(all.enumerated()), id: \.offset) { _, item in
-                        if let name = item.name {
-                            Text(name)
-                                .font(.caption)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(Capsule().fill(AppColor.surface))
-                        }
+                    ForEach(Array(genres.enumerated()), id: \.offset) { _, item in
+                        tagLink(item, kind: "Genre") { $0.genres = [item.slug ?? ""] }
+                    }
+                    ForEach(Array(themes.enumerated()), id: \.offset) { _, item in
+                        tagLink(item, kind: "Tema") { $0.themes = [item.slug ?? ""] }
+                    }
+                    ForEach(Array(subformats.enumerated()), id: \.offset) { _, item in
+                        tagLink(item, kind: "Subformat") { $0.subformats = [item.slug ?? ""] }
                     }
                 }
             }
         }
+    }
+
+    private func tagLink(_ item: TaxonomyRef, kind: String, apply: @escaping (inout BrowseQuery) -> Void) -> some View {
+        let name = item.name ?? item.slug ?? ""
+        var query = BrowseQuery()
+        query.sort = "popularity"
+        query.order = "desc"
+        apply(&query)
+        return NavigationLink {
+            TaggedListView(title: "\(kind): \(name)", initialQuery: query)
+        } label: {
+            HStack(spacing: 4) {
+                PIcon(icon: Ph.tag, weight: .fill, size: 10)
+                Text(name)
+                    .font(.caption.weight(.medium))
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(Capsule().fill(AppColor.surface))
+            .foregroundStyle(AppColor.textPrimary)
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Synopsis
