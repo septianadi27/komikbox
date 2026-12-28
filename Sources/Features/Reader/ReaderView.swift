@@ -573,7 +573,7 @@ struct PageImageView: View {
     @State private var localImage: UIImage?
     @State private var localFailed = false
 
-    private var contentMode: ContentMode { fill ? .fill : .fit }
+    private var contentMode: SwiftUI.ContentMode { fill ? .fill : .fit }
 
     var body: some View {
         ZStack {
