@@ -21,6 +21,8 @@ struct RemoteImage: View {
                     .onFailure { error in
                         failure = ImageFailure.classify(error)
                     }
+                    .resizable()
+                    .scaledToFill()
                     .id("\(url.absoluteString)-\(attempt)")
             } else {
                 placeholder(showProgress: false, message: ImageFailure.invalid.message)
