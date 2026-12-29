@@ -96,7 +96,10 @@ final class LibraryLogicTests: XCTestCase {
         store.recordSearch("emperor")
         store.recordSearch("  emperor  ")
         store.recordSearch("solo")
-        let history = store.searchHistory()
+        let context = try XCTUnwrap(container).mainContext
+        let history = try context.fetch(
+            FetchDescriptor<SearchHistory>(sortBy: [SortDescriptor(\.at, order: .reverse)])
+        )
         XCTAssertEqual(history.count, 2)
         XCTAssertEqual(history.first?.query, "solo")
     }
