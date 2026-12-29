@@ -19,6 +19,11 @@ enum Spacing {
 }
 
 enum Layout {
+    /// Grid kartu cover adaptif (min 104 pt): 2 kolom di iPhone, 3–4 di iPad.
+    static var coverGridColumns: [GridItem] {
+        [GridItem(.adaptive(minimum: 104), spacing: Spacing.m, alignment: .top)]
+    }
+
     /// 2 kolom untuk iPhone, 4 kolom untuk layar lebar (iPad/landscape).
     static func gridColumns(for width: CGFloat, spacing: CGFloat = 16) -> [GridItem] {
         let count = width >= 700 ? 4 : 2
