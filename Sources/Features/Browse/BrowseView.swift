@@ -86,6 +86,7 @@ struct BrowseView: View {
                     }
                 }
             }
+            .background { AppBackground() }
             .navigationTitle("Jelajah")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

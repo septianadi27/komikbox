@@ -57,6 +57,7 @@ struct HomeView: View {
                     .frame(maxWidth: .infinity)
                 }
             }
+            .background { AppBackground() }
             .navigationTitle(Strings.appName)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

@@ -38,6 +38,7 @@ struct SearchView: View {
                     .frame(maxWidth: .infinity)
                 }
             }
+            .background { AppBackground() }
             .navigationTitle("Cari")
             .searchable(text: $vm.text, placement: .navigationBarDrawer(displayMode: .always), prompt: vm.field.placeholder)
             .task(id: "\(vm.field.rawValue)|\(vm.text)") {

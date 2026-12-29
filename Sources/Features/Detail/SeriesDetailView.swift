@@ -54,6 +54,7 @@ struct SeriesDetailView: View {
             }
             .padding(Spacing.l)
         }
+        .background { AppBackground() }
         .navigationTitle(vm.detail?.title ?? title ?? "Detail")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable {

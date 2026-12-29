@@ -47,6 +47,7 @@ struct TaggedListView: View {
             .frame(maxWidth: 700)
             .frame(maxWidth: .infinity)
         }
+        .background { AppBackground() }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .task {
