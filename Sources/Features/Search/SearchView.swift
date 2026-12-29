@@ -94,7 +94,7 @@ struct SearchView: View {
                         NavigationLink {
                             SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
                         } label: {
-                            MangaRow(card: card, showsDescription: false, shouldLoad: window.shouldLoad(index))
+                            MangaRow(card: card, shouldLoad: window.shouldLoad(index))
                         }
                         .buttonStyle(.plain)
                         .onAppear { window.appear(index) }

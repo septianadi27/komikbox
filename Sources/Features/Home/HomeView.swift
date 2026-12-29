@@ -11,6 +11,7 @@ struct HomeView: View {
     @State private var windowReco = LoadWindow()
     @State private var windowRank = LoadWindow()
     @State private var windowFeed = LoadWindow()
+    @State private var heroPosition: Int?
 
     var body: some View {
         @Bindable var vm = vm
@@ -182,23 +183,63 @@ struct HomeView: View {
     // MARK: - Hero
 
     private func heroSlider(width: CGFloat) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(spacing: 12) {
-                ForEach(Array(vm.hero.enumerated()), id: \.element.id) { index, card in
-                    NavigationLink {
-                        SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
-                    } label: {
-                        HeroCard(card: card, rank: index + 1, shouldLoad: windowHero.shouldLoad(index))
-                            .frame(width: max(width * 0.84, 240))
+        let items = vm.hero
+        let spacing: CGFloat = 12
+        let perView: CGFloat = width >= 600 ? 5 : 3
+        let cardWidth = max((width - spacing * (perView - 1)) / perView, 88)
+        let looped: [MangaCard] = items.isEmpty ? [] : (0..<3).flatMap { _ in items }
+
+        return Group {
+            if !looped.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(alignment: .top, spacing: spacing) {
+                        ForEach(Array(looped.enumerated()), id: \.offset) { index, card in
+                            let base = index % items.count
+                            NavigationLink {
+                                SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
+                            } label: {
+                                CoverCard(
+                                    title: card.title,
+                                    coverURL: card.coverURL,
+                                    subtitle: card.latestChapterNumber.map { "Ch. \(Formatters.chapter($0))" },
+                                    rating: card.userRate,
+                                    topLeftText: "\(base + 1)",
+                                    topLeftIcon: Ph.trophy,
+                                    shouldLoad: windowHero.shouldLoad(base)
+                                )
+                                .frame(width: cardWidth)
+                            }
+                            .buttonStyle(.plain)
+                            .id(index)
+                            .onAppear { windowHero.appear(base) }
+                            .onDisappear { windowHero.disappear(base) }
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .onAppear { windowHero.appear(index) }
-                    .onDisappear { windowHero.disappear(index) }
+                    .scrollTargetLayout()
+                }
+                .scrollTargetBehavior(.viewAligned)
+                .scrollPosition(id: $heroPosition)
+                .onAppear {
+                    if heroPosition == nil, !items.isEmpty {
+                        heroPosition = items.count
+                    }
+                }
+                .onChange(of: vm.hero.count) { _, newCount in
+                    if newCount > 0, heroPosition == nil {
+                        heroPosition = newCount
+                    }
+                }
+                .onChange(of: heroPosition) { _, newValue in
+                    guard let pos = newValue, !items.isEmpty else { return }
+                    let count = items.count
+                    if pos < count {
+                        heroPosition = pos + count
+                    } else if pos >= count * 2 {
+                        heroPosition = pos - count
+                    }
                 }
             }
-            .scrollTargetLayout()
         }
-        .scrollTargetBehavior(.viewAligned)
     }
 
     // MARK: - Tabs
