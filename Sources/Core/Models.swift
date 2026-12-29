@@ -76,9 +76,17 @@ struct MangaCard: Codable, Hashable, Identifiable {
     let taxonomy: [String: [TaxonomyRef]]?
 
     var coverURL: URL? {
-        let raw = coverPortraitURL ?? coverImageURL
-        guard let raw, !raw.isEmpty else { return nil }
-        return URL(string: raw)
+        // cover_portrait_url bisa berupa string kosong "" (bukan null);
+        // jangan biarkan itu menutupi cover_image_url yang valid.
+        for raw in [coverPortraitURL, coverImageURL] {
+            if let raw {
+                let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty, let url = URL(string: trimmed) {
+                    return url
+                }
+            }
+        }
+        return nil
     }
 
     enum CodingKeys: String, CodingKey {
@@ -126,9 +134,17 @@ struct MangaDetail: Codable, Hashable {
     let taxonomy: [String: [TaxonomyRef]]?
 
     var coverURL: URL? {
-        let raw = coverPortraitURL ?? coverImageURL
-        guard let raw, !raw.isEmpty else { return nil }
-        return URL(string: raw)
+        // cover_portrait_url bisa berupa string kosong "" (bukan null);
+        // jangan biarkan itu menutupi cover_image_url yang valid.
+        for raw in [coverPortraitURL, coverImageURL] {
+            if let raw {
+                let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty, let url = URL(string: trimmed) {
+                    return url
+                }
+            }
+        }
+        return nil
     }
 
     var genreNames: [String] {
