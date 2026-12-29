@@ -18,19 +18,27 @@ struct RootView: View {
                 }
             } else {
                 TabView(selection: $selection) {
-                    HomeView()
-                        .tabItem { Label(Strings.Tab.home, systemImage: "house") }
-                        .tag(0)
-                    BrowseView()
-                        .tabItem { Label(Strings.Tab.browse, systemImage: "square.grid.2x2") }
-                        .tag(1)
-                    SearchView()
-                        .tabItem { Label(Strings.Tab.search, systemImage: "magnifyingglass") }
-                        .tag(2)
-                    LibraryView()
-                        .tabItem { Label(Strings.Tab.library, systemImage: "books.vertical") }
-                        .badge(badge)
-                        .tag(3)
+                    NavigationStack {
+                        HomeView()
+                    }
+                    .tabItem { Label(Strings.Tab.home, systemImage: "house") }
+                    .tag(0)
+                    NavigationStack {
+                        BrowseView()
+                    }
+                    .tabItem { Label(Strings.Tab.browse, systemImage: "square.grid.2x2") }
+                    .tag(1)
+                    NavigationStack {
+                        SearchView()
+                    }
+                    .tabItem { Label(Strings.Tab.search, systemImage: "magnifyingglass") }
+                    .tag(2)
+                    NavigationStack {
+                        LibraryView()
+                    }
+                    .tabItem { Label(Strings.Tab.library, systemImage: "books.vertical") }
+                    .badge(badge)
+                    .tag(3)
                 }
                 .adaptableSidebar()
             }
