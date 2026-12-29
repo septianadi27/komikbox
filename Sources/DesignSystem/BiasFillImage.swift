@@ -81,8 +81,7 @@ struct BiasFillImage: UIViewRepresentable {
         context.coordinator.loadedURL = url
         context.coordinator.maxPixel = maxPixel
         let options: KingfisherOptionsInfo = [
-            .processor(DownsamplingImageProcessor(size: CGSize(width: maxPixel, height: maxPixel))),
-            .cacheOriginalImage
+            .processor(DownsamplingImageProcessor(size: CGSize(width: maxPixel, height: maxPixel)))
         ]
         let url = self.url
         let onSuccess = self.onSuccess

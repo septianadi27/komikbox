@@ -161,16 +161,6 @@ final class DownloadManager {
         }
     }
 
-    func localURL(for chapterID: String, pageIndex: Int) -> URL? {
-        guard let item = doneRecord(chapterID: chapterID) else { return nil }
-        let dir = downloadsRoot
-            .appendingPathComponent(item.mangaID, isDirectory: true)
-            .appendingPathComponent(chapterID, isDirectory: true)
-        let files = pageFiles(in: dir)
-        guard files.indices.contains(pageIndex) else { return nil }
-        return files[pageIndex]
-    }
-
     // MARK: - Worker
 
     private func resetInterrupted() {

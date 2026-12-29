@@ -1,4 +1,5 @@
 import SwiftUI
+import Observation
 import Kingfisher
 
 /// Jendela muat: item hanya memuat gambar bila berada dalam buffer tertentu
@@ -6,19 +7,37 @@ import Kingfisher
 @Observable
 @MainActor
 final class LoadWindow {
-    private(set) var visible: Set<Int> = []
+    @ObservationIgnored private var visible: Set<Int> = []
+    private(set) var window: ClosedRange<Int>?
+    @ObservationIgnored private let step = 4
 
     func appear(_ index: Int) {
         visible.insert(index)
+        updateWindow()
     }
 
     func disappear(_ index: Int) {
         visible.remove(index)
+        updateWindow()
+    }
+
+    // Kuantisasi ke blok 4 item supaya daftar tidak dihitung ulang tiap satu baris.
+    private func updateWindow() {
+        guard let low = visible.min(), let high = visible.max() else {
+            window = nil
+            return
+        }
+        let qLow = (low / step) * step
+        let qHigh = ((high / step) + 1) * step - 1
+        let newWindow = qLow...qHigh
+        if newWindow != window {
+            window = newWindow
+        }
     }
 
     func shouldLoad(_ index: Int, buffer: Int = 2) -> Bool {
-        guard let lowest = visible.min(), let highest = visible.max() else { return index < 3 }
-        return index >= lowest - buffer && index <= highest + buffer
+        guard let window else { return index < 3 }
+        return index >= window.lowerBound - buffer && index <= window.upperBound + buffer
     }
 }
 

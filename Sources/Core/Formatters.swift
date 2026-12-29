@@ -44,15 +44,23 @@ enum Formatters {
         if interval < 3600 { return "\(Int(interval / 60)) mnt lalu" }
         if interval < 86400 { return "\(Int(interval / 3600)) jam lalu" }
         if interval < 2_592_000 { return "\(Int(interval / 86400)) hari lalu" }
+        return shortDate.string(from: parsed)
+    }
+
+    private static let shortDate: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "id_ID")
         formatter.dateFormat = "d MMM yyyy"
-        return formatter.string(from: parsed)
-    }
+        return formatter
+    }()
 
-    static func bytes(_ value: Int64) -> String {
+    private static let byteFormatter: ByteCountFormatter = {
         let formatter = ByteCountFormatter()
         formatter.countStyle = .file
-        return formatter.string(fromByteCount: value)
+        return formatter
+    }()
+
+    static func bytes(_ value: Int64) -> String {
+        byteFormatter.string(fromByteCount: value)
     }
 }

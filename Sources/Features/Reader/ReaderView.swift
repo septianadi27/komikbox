@@ -20,7 +20,6 @@ struct ReaderView: View {
     @Environment(LibraryStore.self) private var store
     @Environment(DownloadManager.self) private var downloads
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var vm = ReaderViewModel()
     @State private var monitor = NetworkMonitor.shared
@@ -30,11 +29,9 @@ struct ReaderView: View {
     @State private var showSettings = false
     @State private var showChapters = false
     @State private var scrollID: URL?
-    @State private var pagedUnit: Int?
     @State private var autoOffset: Double = 0
     @State private var lastWidth: CGFloat = 390
     @State private var endHandled = false
-    @State private var zoomScale: CGFloat = 1
     @State private var persistTask: Task<Void, Never>?
     @State private var jumpTick = 0
     @State private var didRestorePosition = false
@@ -59,8 +56,6 @@ struct ReaderView: View {
 
     var body: some View {
         GeometryReader { geo in
-            // Mode baca: Gulir saja (default & satu-satunya).
-            let mode: ReaderMode = .scroll
 
             ZStack {
                 readerBackground.ignoresSafeArea()
@@ -77,7 +72,7 @@ struct ReaderView: View {
                 } else if vm.pages.isEmpty {
                     MessageView(icon: Ph.images, title: "Chapter belum tersedia", message: "Tidak ada halaman untuk chapter ini.")
                 } else {
-                    content(geo: geo, mode: mode)
+                    scrollContent(geo: geo)
                         .onTapGesture {
                             withAnimation(.easeInOut(duration: 0.2)) {
                                 chromeVisible.toggle()
@@ -86,7 +81,7 @@ struct ReaderView: View {
                 }
 
                 if chromeVisible && !vm.pages.isEmpty {
-                    chrome(geo: geo, mode: mode)
+                    chrome(geo: geo)
                 }
             }
             .onAppear { lastWidth = geo.size.width }
@@ -118,18 +113,6 @@ struct ReaderView: View {
             ReaderChapterListSheet(mangaID: mangaID, currentChapterID: currentChapterID) { selected in
                 Task { await load(selected) }
             }
-        }
-    }
-
-    @ViewBuilder
-    private func content(geo: GeometryProxy, mode: ReaderMode) -> some View {
-        switch mode {
-        case .scroll:
-            scrollContent(geo: geo)
-        case .paged:
-            pagedContent(geo: geo, spread: false)
-        case .spread:
-            pagedContent(geo: geo, spread: true)
         }
     }
 
@@ -271,107 +254,11 @@ struct ReaderView: View {
         }
     }
 
-    @ViewBuilder
-    private func pagedContent(geo: GeometryProxy, spread: Bool) -> some View {
-        let units = unitsFor(spread: spread)
-        let unitCount = units.count
-        ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(spacing: 0) {
-                ForEach(Array(units.enumerated()), id: \.offset) { unitIndex, unit in
-                    HStack(spacing: 0) {
-                        ForEach(unit) { page in
-                            pageView(page, width: spread ? geo.size.width / 2 : geo.size.width, height: geo.size.height, fill: settings.pageWidth == .fill)
-                        }
-                    }
-                    .frame(width: geo.size.width, height: geo.size.height)
-                    .id(unitIndex)
-                }
-                endCard
-                    .frame(width: geo.size.width, height: geo.size.height)
-                    .id(unitCount)
-            }
-            .scrollTargetLayout()
-        }
-        .scrollTargetBehavior(.paging)
-        .scrollPosition(id: $pagedUnit)
-        .environment(\.layoutDirection, settings.readingDirection == .rtl ? .rightToLeft : .leftToRight)
-        .scaleEffect(settings.pinchZoom ? zoomScale : 1)
-        .simultaneousGesture(
-            MagnificationGesture()
-                .onChanged { value in
-                    guard settings.pinchZoom else { return }
-                    zoomScale = min(max(value, 1), 3)
-                }
-                .onEnded { _ in
-                    if zoomScale < 1.05 { zoomScale = 1 }
-                }
-        )
-        .simultaneousGesture(
-            SpatialTapGesture()
-                .onEnded { value in
-                    handlePagedTap(x: value.location.x, width: geo.size.width)
-                }
-        )
-        .onChange(of: pagedUnit) { _, newValue in
-            guard let newValue else { return }
-            zoomScale = 1
-            if newValue >= unitCount {
-                handleEnd()
-                return
-            }
-            let perUnit = spread ? 2 : 1
-            let index = newValue * perUnit
-            vm.setPage(index, offset: 0)
-            schedulePersist()
-            if index >= vm.pages.count - 2 {
-                prefetchIfNeeded()
-            }
-        }
-        .onChange(of: jumpTick) { _, _ in
-            pagedUnit = unitCount
-        }
-    }
-
-    private func handlePagedTap(x: CGFloat, width: CGFloat) {
-        let leftZone = width * 0.3
-        let rightZone = width * 0.7
-        if x < leftZone {
-            if let current = pagedUnit, current > 0 {
-                pagedUnit = current - 1
-            }
-        } else if x > rightZone {
-            if let current = pagedUnit, current < vm.pages.count - 1 {
-                pagedUnit = current + 1
-            }
-        } else {
-            withAnimation(.easeInOut(duration: 0.2)) {
-                chromeVisible.toggle()
-            }
-        }
-    }
-
-    private func unitsFor(spread: Bool) -> [[PageImage]] {
-        guard spread else { return vm.pages.map { [$0] } }
-        var result: [[PageImage]] = []
-        var index = 0
-        while index < vm.pages.count {
-            if index + 1 < vm.pages.count {
-                result.append([vm.pages[index], vm.pages[index + 1]])
-                index += 2
-            } else {
-                result.append([vm.pages[index]])
-                index += 1
-            }
-        }
-        return result
-    }
-
-    private func pageView(_ page: PageImage, width: CGFloat, height: CGFloat, fill: Bool = false, shouldLoad: Bool = true) -> some View {
+    private func pageView(_ page: PageImage, width: CGFloat, height: CGFloat, shouldLoad: Bool = true) -> some View {
         PageImageView(
             page: page,
             state: vm.state(for: page.url),
             attempt: vm.attempts[page.url] ?? 0,
-            fill: fill,
             shouldLoad: shouldLoad,
             onSuccess: { vm.imageSucceeded(page.url) },
             onFailure: { error in vm.imageFailed(page.url, error: error) },
@@ -413,7 +300,7 @@ struct ReaderView: View {
     }
 
     @ViewBuilder
-    private func chrome(geo: GeometryProxy, mode: ReaderMode) -> some View {
+    private func chrome(geo: GeometryProxy) -> some View {
         VStack {
             HStack(spacing: Spacing.m) {
                 Button { dismiss() } label: {
@@ -473,16 +360,14 @@ struct ReaderView: View {
 
                 Spacer()
 
-                if mode == .scroll {
-                    Button {
-                        autoScrollOn.toggle()
-                        if autoScrollOn { recomputeAutoOffset() }
-                    } label: {
-                        PIcon(icon: autoScrollOn ? Ph.pauseCircle : Ph.playCircle, weight: .fill, size: 26)
-                            .frame(width: 44, height: 44)
-                    }
-                    .accessibilityLabel(autoScrollOn ? "Jeda auto-scroll" : "Mulai auto-scroll")
+                Button {
+                    autoScrollOn.toggle()
+                    if autoScrollOn { recomputeAutoOffset() }
+                } label: {
+                    PIcon(icon: autoScrollOn ? Ph.pauseCircle : Ph.playCircle, weight: .fill, size: 26)
+                        .frame(width: 44, height: 44)
                 }
+                .accessibilityLabel(autoScrollOn ? "Jeda auto-scroll" : "Mulai auto-scroll")
 
                 Text("\(vm.pageIndex + 1)/\(max(vm.pages.count, 1))")
                     .font(.footnote.monospacedDigit())
@@ -518,8 +403,6 @@ struct ReaderView: View {
         autoScrollOn = false
         autoOffset = 0
         scrollID = nil
-        pagedUnit = nil
-        zoomScale = 1
         didRestorePosition = false
         await vm.load(
             chapterID: id,
@@ -589,7 +472,6 @@ struct PageImageView: View {
     let page: PageImage
     let state: ImageState
     let attempt: Int
-    var fill: Bool = false
     var shouldLoad: Bool = true
     let onSuccess: () -> Void
     let onFailure: (Error) -> Void
@@ -606,7 +488,7 @@ struct PageImageView: View {
                 if let image = localImage {
                     Image(uiImage: image)
                         .resizable()
-                        .aspectRatio(contentMode: contentMode)
+                        .aspectRatio(contentMode: .fit)
                         .clipped()
                 } else if localFailed {
                     failureView(.notFound)
@@ -622,12 +504,11 @@ struct PageImageView: View {
                     KFImage(page.url)
                         .placeholder { loadingPlaceholder }
                         .fade(duration: 0.15)
-                        .cacheOriginalImage()
                         .cancelOnDisappear(true)
                         .onSuccess { _ in onSuccess() }
                         .onFailure { error in onFailure(error) }
                         .resizable()
-                        .aspectRatio(contentMode: contentMode)
+                        .aspectRatio(contentMode: .fit)
                         .clipped()
                         .id("\(page.url.absoluteString)-\(attempt)")
                     } else {

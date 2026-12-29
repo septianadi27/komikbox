@@ -3,19 +3,6 @@ import Observation
 import Kingfisher
 
 enum ReaderLogic {
-    static func defaultMode(pages: [PageImage], format: String?, preference: ReaderMode?) -> ReaderMode {
-        let fmt = (format ?? "").lowercased()
-        // Situs mengunci Manhwa/Manhua ke mode Gulir.
-        if fmt.contains("manhwa") || fmt.contains("manhua") { return .scroll }
-        if let preference { return preference }
-        _ = fmt
-        if let first = pages.first, first.width > 0, first.height > 0 {
-            let ratio = Double(first.height) / Double(first.width)
-            return ratio >= 2.2 ? .scroll : .paged
-        }
-        return .scroll
-    }
-
     static func clampPage(_ index: Int, pageCount: Int) -> Int {
         guard pageCount > 0 else { return 0 }
         return max(0, min(index, pageCount - 1))
@@ -180,8 +167,12 @@ final class ReaderViewModel {
         )
     }
 
+    private var prefetchedChapterID: String?
+
     func prefetchNext(settings: AppSettings) async {
         guard let next = nextChapterID else { return }
+        guard prefetchedChapterID != next else { return }
+        prefetchedChapterID = next
         guard let detail = try? await api.chapterDetail(id: next) else { return }
         let pages = ImageURL.pages(chapter: detail, lowQuality: settings.lowQualityImages)
         let urls = pages.prefix(2).map { $0.url }
@@ -196,11 +187,4 @@ final class ReaderViewModel {
         store.markCompleted(chapterID: cid)
     }
 
-    func mode(settings: AppSettings, format: String?, isWideLandscape: Bool) -> ReaderMode {
-        var result = ReaderLogic.defaultMode(pages: pages, format: format, preference: settings.readerMode.mode)
-        if result == .spread && !isWideLandscape {
-            result = .paged
-        }
-        return result
-    }
 }

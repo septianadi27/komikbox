@@ -26,7 +26,7 @@ final class DecodeTests: XCTestCase {
         let envelope = try JSONDecoder().decode(APIEnvelope<MangaDetail>.self, from: try fixture("manga_detail"))
         let detail = try XCTUnwrap(envelope.data)
         XCTAssertEqual(detail.totalChapters, 956)
-        XCTAssertTrue(detail.genreNames.contains("Action"))
+        XCTAssertTrue((detail.taxonomy?["Genre"] ?? []).compactMap(\.name).contains("Action"))
         XCTAssertEqual(detail.status, 1)
     }
 

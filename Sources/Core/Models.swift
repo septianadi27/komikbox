@@ -147,10 +147,6 @@ struct MangaDetail: Codable, Hashable {
         return nil
     }
 
-    var genreNames: [String] {
-        (taxonomy?["Genre"] ?? []).compactMap { $0.name }
-    }
-
     enum CodingKeys: String, CodingKey {
         case id
         case mangaID = "manga_id"
@@ -290,9 +286,5 @@ extension MangaCard {
         case 3: return "Hiatus"
         default: return nil
         }
-    }
-
-    var typeLabel: String? {
-        formatText ?? statusText
     }
 }

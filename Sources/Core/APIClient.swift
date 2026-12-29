@@ -28,13 +28,27 @@ actor APIClient {
     private let session: Session
     private let decoder = JSONDecoder()
 
-    init(baseURL: URL = URL(string: APIClient.defaultBaseURL)!) {
-        self.baseURL = baseURL
+    private static let sharedSession: Session = {
         let configuration = URLSessionConfiguration.af.default
         configuration.timeoutIntervalForRequest = 15
         configuration.timeoutIntervalForResource = 30
-        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
-        self.session = Session(configuration: configuration)
+        configuration.requestCachePolicy = .useProtocolCachePolicy
+        configuration.urlCache = URLCache(
+            memoryCapacity: 20 * 1024 * 1024,
+            diskCapacity: 80 * 1024 * 1024,
+            directory: nil
+        )
+        return Session(configuration: configuration)
+    }()
+
+    init(baseURL: URL = URL(string: APIClient.defaultBaseURL)!) {
+        self.baseURL = baseURL
+        self.session = APIClient.sharedSession
+    }
+
+    ///	Hapus cache HTTP (dipakai pull-to-refresh agar data benar-benar baru).
+    static func clearURLCache() {
+        sharedSession.sessionConfiguration.urlCache?.removeAllCachedResponses()
     }
 
     // MARK: - Core
@@ -124,11 +138,6 @@ actor APIClient {
 
     func taxonomy(type: String, limit: Int = 100) async throws -> [TaxonomyItem] {
         let result: APIEnvelope<[TaxonomyItem]> = try await envelope("taxonomy/list", query: ["type": type, "limit": "\(limit)"])
-        return result.data ?? []
-    }
-
-    func recommendationLists() async throws -> [RecommendationList] {
-        let result: APIEnvelope<[RecommendationList]> = try await envelope("manga/recommendation/lists")
         return result.data ?? []
     }
 

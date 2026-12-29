@@ -70,6 +70,7 @@ struct HomeView: View {
                 }
             }
             .refreshable {
+                APIClient.clearURLCache()
                 await vm.load(store: store)
             }
             .sheet(isPresented: $showSettings) {

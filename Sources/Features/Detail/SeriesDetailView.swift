@@ -58,6 +58,7 @@ struct SeriesDetailView: View {
         .navigationTitle(vm.detail?.title ?? title ?? "Detail")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable {
+            APIClient.clearURLCache()
             await vm.load(mangaID: mangaID, store: store)
         }
         .confirmationDialog("Status bookmark", isPresented: $showBookmarkSheet, titleVisibility: .visible) {

@@ -100,13 +100,6 @@ final class LibraryStore {
         save()
     }
 
-    func setStatus(mangaID: String, status: ReadingStatus) {
-        guard let item = bookmark(mangaID: mangaID) else { return }
-        item.readingStatus = status
-        item.updatedAt = Date()
-        save()
-    }
-
     func removeBookmark(mangaID: String) {
         guard let item = bookmark(mangaID: mangaID) else { return }
         context.delete(item)
@@ -274,12 +267,6 @@ final class LibraryStore {
             sorted.prefix(existing.count - 20).forEach { context.delete($0) }
         }
         save()
-    }
-
-    func searchHistory(limit: Int = 8) -> [SearchHistory] {
-        let descriptor = FetchDescriptor<SearchHistory>(sortBy: [SortDescriptor(\.at, order: .reverse)])
-        let all = (try? context.fetch(descriptor)) ?? []
-        return Array(all.prefix(limit))
     }
 
     func clearSearchHistory() {
