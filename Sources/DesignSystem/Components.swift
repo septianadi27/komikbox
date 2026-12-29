@@ -65,6 +65,7 @@ struct RemoteImage: View {
                     .fade(duration: 0.15)
                     .cacheOriginalImage()
                     .cancelOnDisappear(true)
+                    .setProcessor(DownsamplingImageProcessor(size: CGSize(width: maxPixel, height: maxPixel)))
                     .onSuccess { _ in
                         failure = nil
                     }
@@ -74,7 +75,7 @@ struct RemoteImage: View {
                         }
                     }
                     .resizable()
-                    .scaledToFill()
+                    .scaledToFit()
                     .frame(width: size.width, height: size.height)
                     .clipped()
                     .id("\(url.absoluteString)-\(attempt)")
