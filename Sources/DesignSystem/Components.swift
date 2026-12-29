@@ -376,9 +376,6 @@ struct HeroCard: View {
                     if let rank {
                         BadgeView(text: "\(rank)", icon: Ph.trophy, tint: AppColor.accent, filled: true)
                     }
-                    if let badge = card.badgeText, !badge.isEmpty {
-                        BadgeView(text: badge, icon: Ph.sparkle, tint: .orange, filled: true)
-                    }
                     Spacer()
                 }
                 Spacer()
@@ -442,24 +439,20 @@ struct MangaRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             ZStack(alignment: .topLeading) {
-                CoverThumb(url: card.coverURL, width: 64, height: 96, shouldLoad: shouldLoad)
+                CoverThumb(url: card.coverURL, width: 112, height: 168, shouldLoad: shouldLoad)
                     .overlay(alignment: .topTrailing) {
                         if let rate = card.userRate, rate > 0 {
-                            CoverRatingBadge(rate: rate, compact: true)
-                                .padding(3)
+                            CoverRatingBadge(rate: rate)
+                                .padding(4)
                         }
                     }
-                VStack(alignment: .leading, spacing: 2) {
-                    if let position {
-                        BadgeView(text: "\(position)", icon: Ph.trophy, tint: AppColor.accent, filled: true)
-                    } else if let rank = card.rank {
-                        BadgeView(text: "#\(rank)", icon: Ph.trophy, tint: AppColor.accent, filled: true)
-                    }
-                    if let badge = card.badgeText, !badge.isEmpty {
-                        BadgeView(text: badge, icon: Ph.sparkle, tint: .orange, filled: true)
-                    }
+                if let position {
+                    BadgeView(text: "\(position)", icon: Ph.trophy, tint: AppColor.accent, filled: true)
+                        .padding(4)
+                } else if let rank = card.rank {
+                    BadgeView(text: "#\(rank)", icon: Ph.trophy, tint: AppColor.accent, filled: true)
+                        .padding(4)
                 }
-                .padding(3)
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(card.title)

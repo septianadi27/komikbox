@@ -23,24 +23,12 @@ struct BrowseView: View {
         NavigationStack {
             GeometryReader { geo in
                 ScrollView {
-                    LazyVGrid(columns: Layout.coverGridColumns, alignment: .leading, spacing: Spacing.l) {
+                    LazyVStack(alignment: .leading, spacing: Spacing.l) {
                         ForEach(Array(vm.items.enumerated()), id: \.element.id) { index, card in
                             NavigationLink {
                                 SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
                             } label: {
-                                CoverCard(
-                                    title: card.title,
-                                    coverURL: card.coverURL,
-                                    subtitle: card.latestChapterNumber.map { "Ch. \(Formatters.chapter($0))" },
-                                    rating: card.userRate,
-                                    topLeftText: card.coverBadgePrimary?.text,
-                                    topLeftIcon: card.coverBadgePrimary?.icon,
-                                    topLeftTint: card.coverBadgePrimary?.tint ?? AppColor.accent,
-                                    secondaryText: card.coverBadgeSecondary?.text,
-                                    secondaryIcon: card.coverBadgeSecondary?.icon,
-                                    secondaryTint: card.coverBadgeSecondary?.tint ?? AppColor.textSecondary,
-                                    shouldLoad: window.shouldLoad(index)
-                                )
+                                MangaRow(card: card, shouldLoad: window.shouldLoad(index))
                             }
                             .buttonStyle(.plain)
                             .onAppear {
