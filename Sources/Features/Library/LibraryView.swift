@@ -141,7 +141,7 @@ struct LibraryView: View {
 
     @ViewBuilder
     private var bookmarkContent: some View {
-        let filtered = filteredBookmarks()
+        let filtered = filteredBookmarks
         HStack(spacing: 8) {
             Menu {
                 Button("Semua status") { statusFilter = nil }

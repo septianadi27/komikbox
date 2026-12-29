@@ -31,6 +31,7 @@ enum Ph: String {
     case funnelSimple = "funnel-simple"
     case gauge
     case gearSix = "gear-six"
+    case hardDrive = "hard-drive"
     case hourglassMedium = "hourglass-medium"
     case globeHemisphereWest = "globe-hemisphere-west"
     case image

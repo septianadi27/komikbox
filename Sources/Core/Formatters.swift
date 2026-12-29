@@ -39,6 +39,10 @@ enum Formatters {
 
     static func relative(_ string: String?) -> String {
         guard let parsed = date(from: string) else { return "" }
+        return relative(parsed)
+    }
+
+    static func relative(_ parsed: Date) -> String {
         let interval = Date().timeIntervalSince(parsed)
         if interval < 60 { return "baru saja" }
         if interval < 3600 { return "\(Int(interval / 60)) mnt lalu" }
