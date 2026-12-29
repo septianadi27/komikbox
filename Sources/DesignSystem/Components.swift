@@ -17,7 +17,7 @@ final class LoadWindow {
     }
 
     func shouldLoad(_ index: Int, buffer: Int = 2) -> Bool {
-        guard let lowest = visible.min(), let highest = visible.max() else { return false }
+        guard let lowest = visible.min(), let highest = visible.max() else { return index < 3 }
         return index >= lowest - buffer && index <= highest + buffer
     }
 }
@@ -27,6 +27,7 @@ final class LoadWindow {
 struct RemoteImage: View {
     let url: URL?
     var shouldLoad: Bool = true
+    var maxPixel: CGFloat = 2000
 
     @State private var monitor = NetworkMonitor.shared
     @State private var failure: ImageFailure?
@@ -124,6 +125,9 @@ struct CoverCard: View {
     var topLeftText: String? = nil
     var topLeftIcon: Ph? = nil
     var topLeftTint: Color = AppColor.accent
+    var secondaryText: String? = nil
+    var secondaryIcon: Ph? = nil
+    var secondaryTint: Color = AppColor.textSecondary
     var shouldLoad: Bool = true
 
     var body: some View {
@@ -131,7 +135,7 @@ struct CoverCard: View {
             Color.clear
                 .aspectRatio(Layout.coverAspect, contentMode: .fit)
                 .overlay {
-                    RemoteImage(url: coverURL, shouldLoad: shouldLoad)
+                    RemoteImage(url: coverURL, shouldLoad: shouldLoad, maxPixel: 480)
                 }
                 .clipShape(RoundedRectangle(cornerRadius: Layout.coverCornerRadius, style: .continuous))
                 .overlay(alignment: .topTrailing) {
@@ -141,10 +145,15 @@ struct CoverCard: View {
                     }
                 }
                 .overlay(alignment: .topLeading) {
-                    if let topLeftText, !topLeftText.isEmpty {
-                        BadgeView(text: topLeftText, icon: topLeftIcon, tint: topLeftTint, filled: true)
-                            .padding(5)
+                    VStack(alignment: .leading, spacing: 3) {
+                        if let topLeftText, !topLeftText.isEmpty {
+                            BadgeView(text: topLeftText, icon: topLeftIcon, tint: topLeftTint, filled: true)
+                        }
+                        if let secondaryText, !secondaryText.isEmpty {
+                            BadgeView(text: secondaryText, icon: secondaryIcon, tint: secondaryTint, filled: true)
+                        }
                     }
+                    .padding(5)
                 }
             Text(title)
                 .font(.footnote.weight(.semibold))
@@ -338,7 +347,7 @@ struct CoverThumb: View {
     var shouldLoad: Bool = true
 
     var body: some View {
-        RemoteImage(url: url, shouldLoad: shouldLoad)
+        RemoteImage(url: url, shouldLoad: shouldLoad, maxPixel: 360)
             .frame(width: width, height: height)
             .clipShape(RoundedRectangle(cornerRadius: Layout.radiusS, style: .continuous))
     }
@@ -346,6 +355,7 @@ struct CoverThumb: View {
 
 struct HeroCard: View {
     let card: MangaCard
+    var rank: Int? = nil
     var shouldLoad: Bool = true
 
     private var landscapeURL: URL? {
@@ -355,22 +365,25 @@ struct HeroCard: View {
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            RemoteImage(url: landscapeURL, shouldLoad: shouldLoad)
+            RemoteImage(url: landscapeURL, shouldLoad: shouldLoad, maxPixel: 1200)
             LinearGradient(
                 colors: [Color.clear, Color.black.opacity(0.78)],
                 startPoint: .center,
                 endPoint: .bottom
             )
-            if let badge = card.badgeText, !badge.isEmpty {
-                VStack {
-                    HStack {
+            VStack {
+                HStack {
+                    if let rank {
+                        BadgeView(text: "\(rank)", icon: Ph.trophy, tint: AppColor.accent, filled: true)
+                    }
+                    if let badge = card.badgeText, !badge.isEmpty {
                         BadgeView(text: badge, icon: Ph.sparkle, tint: .orange, filled: true)
-                        Spacer()
                     }
                     Spacer()
                 }
-                .padding(10)
+                Spacer()
             }
+            .padding(10)
             if let rate = card.userRate, rate > 0 {
                 VStack {
                     HStack {
@@ -516,5 +529,23 @@ private func statusBadgeTint(_ status: String) -> Color {
     case "tamat": return .green
     case "hiatus": return .orange
     default: return AppColor.textSecondary
+    }
+}
+
+
+extension MangaCard {
+    var coverBadgePrimary: (text: String, icon: Ph, tint: Color)? {
+        if let badge = badgeText, !badge.isEmpty {
+            return (badge, Ph.sparkle, .orange)
+        }
+        if let format = formatText {
+            return (format, formatBadgeIcon(format), AppColor.accent)
+        }
+        return nil
+    }
+
+    var coverBadgeSecondary: (text: String, icon: Ph, tint: Color)? {
+        guard let status = statusText else { return nil }
+        return (status, statusBadgeIcon(status), statusBadgeTint(status))
     }
 }

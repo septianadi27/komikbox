@@ -89,12 +89,18 @@ struct SearchView: View {
         if !vm.suggestions.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 SectionHeader(title: "Saran", icon: Ph.sparkle)
-                LazyVStack(alignment: .leading, spacing: Spacing.l) {
+                LazyVGrid(columns: Layout.coverGridColumns, alignment: .leading, spacing: Spacing.l) {
                     ForEach(Array(vm.suggestions.enumerated()), id: \.element.id) { index, card in
                         NavigationLink {
                             SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
                         } label: {
-                            MangaRow(card: card, showsDescription: false, shouldLoad: window.shouldLoad(index))
+                            CoverCard(
+                                title: card.title,
+                                coverURL: card.coverURL,
+                                subtitle: card.latestChapterNumber.map { "Ch. \(Formatters.chapter($0))" },
+                                rating: card.userRate,
+                                shouldLoad: window.shouldLoad(index)
+                            )
                         }
                         .buttonStyle(.plain)
                         .onAppear { window.appear(index) }
@@ -127,12 +133,19 @@ struct SearchView: View {
                     NavigationLink {
                         SeriesDetailView(mangaID: first.mangaID, title: first.title, coverURL: first.coverURL?.absoluteString)
                     } label: {
-                        MangaRow(card: first, shouldLoad: window.shouldLoad(0))
-                            .padding(Spacing.s)
-                            .background(
-                                RoundedRectangle(cornerRadius: Layout.radiusM, style: .continuous)
-                                    .fill(AppColor.accent.opacity(0.08))
-                            )
+                        CoverCard(
+                            title: first.title,
+                            coverURL: first.coverURL,
+                            subtitle: first.latestChapterNumber.map { "Ch. \(Formatters.chapter($0))" },
+                            rating: first.userRate,
+                            shouldLoad: window.shouldLoad(0)
+                        )
+                        .frame(width: 112)
+                        .padding(Spacing.s)
+                        .background(
+                            RoundedRectangle(cornerRadius: Layout.radiusM, style: .continuous)
+                                .fill(AppColor.accent.opacity(0.08))
+                        )
                     }
                     .buttonStyle(.plain)
                     .onAppear { window.appear(0) }
@@ -142,13 +155,19 @@ struct SearchView: View {
                     Text("LAINNYA")
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(.secondary)
-                    LazyVStack(alignment: .leading, spacing: Spacing.l) {
+                    LazyVGrid(columns: Layout.coverGridColumns, alignment: .leading, spacing: Spacing.l) {
                         ForEach(Array(vm.results.enumerated()), id: \.element.id) { index, card in
                             if index > 0 {
                                 NavigationLink {
                                     SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
                                 } label: {
-                                    MangaRow(card: card, shouldLoad: window.shouldLoad(index))
+                                    CoverCard(
+                                        title: card.title,
+                                        coverURL: card.coverURL,
+                                        subtitle: card.latestChapterNumber.map { "Ch. \(Formatters.chapter($0))" },
+                                        rating: card.userRate,
+                                        shouldLoad: window.shouldLoad(index)
+                                    )
                                 }
                                 .buttonStyle(.plain)
                                 .onAppear { window.appear(index) }

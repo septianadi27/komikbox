@@ -188,7 +188,7 @@ struct HomeView: View {
                     NavigationLink {
                         SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
                     } label: {
-                        HeroCard(card: card, shouldLoad: windowHero.shouldLoad(index))
+                        HeroCard(card: card, rank: index + 1, shouldLoad: windowHero.shouldLoad(index))
                             .frame(width: max(width * 0.84, 240))
                     }
                     .buttonStyle(.plain)
@@ -253,7 +253,15 @@ struct HomeView: View {
                         NavigationLink {
                             SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
                         } label: {
-                            CoverCard(title: card.title, coverURL: card.coverURL, rating: card.userRate, shouldLoad: windowReco.shouldLoad(index))
+                            CoverCard(
+                                title: card.title,
+                                coverURL: card.coverURL,
+                                subtitle: card.latestChapterNumber.map { "Ch. \(Formatters.chapter($0))" },
+                                rating: card.userRate,
+                                topLeftText: "\(index + 1)",
+                                topLeftIcon: Ph.trophy,
+                                shouldLoad: windowReco.shouldLoad(index)
+                            )
                                 .frame(width: 112)
                         }
                         .buttonStyle(.plain)
@@ -310,12 +318,24 @@ struct HomeView: View {
                     }
                 }
             }
-            LazyVStack(alignment: .leading, spacing: Spacing.l) {
+            LazyVGrid(columns: Layout.coverGridColumns, alignment: .leading, spacing: Spacing.l) {
                 ForEach(Array(vm.feed.enumerated()), id: \.element.id) { index, card in
                     NavigationLink {
                         SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
                     } label: {
-                        MangaRow(card: card, shouldLoad: windowFeed.shouldLoad(index))
+                        CoverCard(
+                            title: card.title,
+                            coverURL: card.coverURL,
+                            subtitle: card.latestChapterNumber.map { "Ch. \(Formatters.chapter($0))" },
+                            rating: card.userRate,
+                            topLeftText: card.coverBadgePrimary?.text,
+                            topLeftIcon: card.coverBadgePrimary?.icon,
+                            topLeftTint: card.coverBadgePrimary?.tint ?? AppColor.accent,
+                            secondaryText: card.coverBadgeSecondary?.text,
+                            secondaryIcon: card.coverBadgeSecondary?.icon,
+                            secondaryTint: card.coverBadgeSecondary?.tint ?? AppColor.textSecondary,
+                            shouldLoad: windowFeed.shouldLoad(index)
+                        )
                     }
                     .buttonStyle(.plain)
                     .onAppear { windowFeed.appear(index) }
