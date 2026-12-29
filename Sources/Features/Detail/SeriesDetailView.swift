@@ -204,8 +204,9 @@ struct SeriesDetailView: View {
     }
 
     private var ratingText: String {
-        if let score = vm.detail?.weightedScore { return String(format: "%.1f", score) }
+        // Samakan dengan badge cover (user_rate); weighted_score hanya fallback.
         if let rate = vm.detail?.userRate { return String(format: "%.1f", rate) }
+        if let score = vm.detail?.weightedScore { return String(format: "%.1f", score) }
         return "-"
     }
 
