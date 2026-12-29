@@ -289,7 +289,7 @@ struct SeriesDetailView: View {
                             NavigationLink {
                                 SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
                             } label: {
-                                CoverCard(title: card.title, coverURL: card.coverURL, subtitle: card.latestChapterNumber.map { "Ch. \(Formatters.chapter($0))" }, rating: card.userRate, shouldLoad: windowSimilar.shouldLoad(index))
+                                CoverCard(title: card.title, coverURL: card.coverURL, subtitle: card.latestChapterNumber.map { "Ch. \(Formatters.chapter($0))" }, rating: card.userRate, topLeftText: card.rank.map { "#\($0)" }, topLeftIcon: Ph.trophy, shouldLoad: windowSimilar.shouldLoad(index))
                                     .frame(width: 104)
                             }
                             .buttonStyle(.plain)
