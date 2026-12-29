@@ -262,6 +262,16 @@ struct LibraryView: View {
                     .buttonStyle(.borderedProminent)
                 }
 
+                NavigationLink {
+                    SeriesDetailView(mangaID: item.mangaID, title: item.title, coverURL: item.coverURL)
+                } label: {
+                    PIcon(icon: Ph.images, color: AppColor.textSecondary, size: 18)
+                        .frame(width: 44, height: 44)
+                        .background(RoundedRectangle(cornerRadius: Layout.radiusS, style: .continuous).fill(AppColor.surface))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Lihat detail")
+
                 Button {
                     store.toggleMute(mangaID: item.mangaID)
                 } label: {
@@ -423,18 +433,30 @@ struct LibraryView: View {
     private func downloadGroup(_ group: (mangaID: String, title: String, items: [DownloadedChapter])) -> some View {
         VStack(spacing: 0) {
             HStack(alignment: .top, spacing: Spacing.m) {
-                CoverThumb(url: coverURL(for: group.mangaID), width: 56, height: 84)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(group.title)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(2)
-                    Text("\(group.items.count) chapter terunduh")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text(Formatters.bytes(group.items.reduce(0) { $0 + $1.byteSize }))
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                NavigationLink {
+                    SeriesDetailView(
+                        mangaID: group.mangaID,
+                        title: group.title,
+                        coverURL: coverURL(for: group.mangaID)?.absoluteString
+                    )
+                } label: {
+                    HStack(alignment: .top, spacing: Spacing.m) {
+                        CoverThumb(url: coverURL(for: group.mangaID), width: 56, height: 84)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(group.title)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(AppColor.textPrimary)
+                                .lineLimit(2)
+                            Text("\(group.items.count) chapter terunduh")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            Text(Formatters.bytes(group.items.reduce(0) { $0 + $1.byteSize }))
+                                .font(.caption2.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                 }
+                .buttonStyle(.plain)
                 Spacer(minLength: 0)
                 Button(role: .destructive) {
                     downloads.deleteSeries(mangaID: group.mangaID)
@@ -587,6 +609,19 @@ struct LibraryView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+
+            NavigationLink {
+                SeriesDetailView(
+                    mangaID: item.mangaID,
+                    title: item.mangaTitle,
+                    coverURL: item.coverURL
+                )
+            } label: {
+                PIcon(icon: Ph.images, color: AppColor.textSecondary, size: 16)
+                    .frame(width: 36, height: 36)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Lihat detail")
 
             Button {
                 store.removeProgress(chapterID: item.chapterID)
