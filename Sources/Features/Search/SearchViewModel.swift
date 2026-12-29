@@ -50,7 +50,7 @@ final class SearchViewModel {
 
     func loadSuggestions() async {
         guard suggestions.isEmpty else { return }
-        if let env = try? await api.top(limit: 12, filter: nil) {
+        if let env = try? await api.list(query: ["sort": "popularity", "order": "desc", "limit": "12"]) {
             suggestions = env.data ?? []
         }
     }

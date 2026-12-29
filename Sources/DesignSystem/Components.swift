@@ -28,6 +28,8 @@ struct RemoteImage: View {
     let url: URL?
     var shouldLoad: Bool = true
     var maxPixel: CGFloat = 2000
+    /// Porsi crop diambil dari sisi atas (0.66 = atas 2/3, bawah 1/3).
+    var topCropFraction: CGFloat = 0.66
 
     @State private var monitor = NetworkMonitor.shared
     @State private var failure: ImageFailure?
@@ -58,27 +60,20 @@ struct RemoteImage: View {
             } else if let failure {
                 failureContent(failure)
             } else {
-                KFImage(url)
-                    .placeholder {
-                        ProgressView()
-                    }
-                    .fade(duration: 0.15)
-                    .cacheOriginalImage()
-                    .cancelOnDisappear(true)
-                    .setProcessor(DownsamplingImageProcessor(size: CGSize(width: maxPixel, height: maxPixel)))
-                    .onSuccess { _ in
-                        failure = nil
-                    }
-                    .onFailure { error in
+                BiasFillImage(
+                    url: url,
+                    topCropFraction: topCropFraction,
+                    maxPixel: maxPixel,
+                    onSuccess: { failure = nil },
+                    onFailure: { error in
                         if !ImageFailure.isCancellation(error) {
                             failure = ImageFailure.classify(error)
                         }
                     }
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: size.width, height: size.height)
-                    .clipped()
-                    .id("\(url.absoluteString)-\(attempt)")
+                )
+                .id("\(url.absoluteString)-\(attempt)")
+                .frame(width: size.width, height: size.height)
+                .clipped()
             }
         } else {
             VStack(spacing: 4) {
