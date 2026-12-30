@@ -102,6 +102,7 @@ struct ReaderView: View {
             readerOpenedAt = Date()
             awakeExpired = false
             applyIdleTimer()
+            TabChrome.shared.hideBar()
         }
         .onDisappear {
             awakeTask?.cancel()
@@ -109,6 +110,7 @@ struct ReaderView: View {
             UIApplication.shared.isIdleTimerDisabled = false
             persistTask?.cancel()
             vm.persistProgress(store: store)
+            TabChrome.shared.showBar()
         }
         .onChange(of: settings.alwaysAwake) { _, _ in applyIdleTimer() }
         .onChange(of: settings.alwaysAwakeMinutes) { _, _ in applyIdleTimer() }

@@ -5,6 +5,7 @@ struct BrowseView: View {
     @State private var vm = BrowseViewModel()
     @State private var showFilter = false
     @State private var window = LoadWindow()
+    @State private var scrollController = ScrollOffsetController()
 
     private var sortLabel: String {
         sortOptions.first(where: { $0.value == vm.query.sort })?.label ?? "Urutan"
@@ -43,6 +44,7 @@ struct BrowseView: View {
     var body: some View {
         Group {
             ScrollView {
+                    ScrollPin(controller: scrollController)
                     HStack(spacing: 8) {
                         Button {
                             showFilter = true
@@ -121,7 +123,7 @@ struct BrowseView: View {
                     }
                     .padding(.horizontal, Spacing.l)
                     .padding(.top, 8)
-                    .padding(.bottom, Spacing.l)
+                    .padding(.bottom, 84)
 
                     if vm.isLoading {
                         ProgressView().padding(Spacing.l)
@@ -143,6 +145,11 @@ struct BrowseView: View {
             .background { AppBackground() }
             .navigationTitle("Jelajah")
             .navigationBarTitleDisplayMode(.inline)
+            .coordinateSpace(name: "tabScroll")
+            .onPreferenceChange(ScrollYKey.self) { value in
+                TabChrome.shared.updateOffset(-value)
+            }
+            .onAppear { TabChrome.shared.setController(scrollController, tab: 1) }
             .sheet(isPresented: $showFilter) {
                 FilterSheet(query: vm.query, taxonomies: vm.taxonomies) { newQuery in
                     vm.query = newQuery

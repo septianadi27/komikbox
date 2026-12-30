@@ -7,6 +7,7 @@ struct SearchView: View {
     @Query(sort: \SearchHistory.at, order: .reverse) private var history: [SearchHistory]
     @State private var vm = SearchViewModel()
     @State private var window = LoadWindow()
+    @State private var scrollController = ScrollOffsetController()
 
     private var trimmed: String {
         vm.text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -18,6 +19,7 @@ struct SearchView: View {
         Group {
             ScrollView {
                     VStack(alignment: .leading, spacing: Spacing.l) {
+                        ScrollPin(controller: scrollController)
                         Picker("Cari berdasarkan", selection: $vm.field) {
                             ForEach(SearchField.allCases) { field in
                                 Text(field.label).tag(field)
@@ -34,13 +36,18 @@ struct SearchView: View {
                     }
                     .padding(.horizontal, Spacing.l)
                     .padding(.top, 4)
-                    .padding(.bottom, Spacing.l)
+                    .padding(.bottom, 84)
                     .frame(maxWidth: 700)
                     .frame(maxWidth: .infinity)
                 }
             .background { AppBackground() }
             .navigationTitle("Cari")
             .navigationBarTitleDisplayMode(.inline)
+            .coordinateSpace(name: "tabScroll")
+            .onPreferenceChange(ScrollYKey.self) { value in
+                TabChrome.shared.updateOffset(-value)
+            }
+            .onAppear { TabChrome.shared.setController(scrollController, tab: 2) }
             .searchable(text: $vm.text, placement: .navigationBarDrawer(displayMode: .always), prompt: vm.field.placeholder)
             .task(id: "\(vm.field.rawValue)|\(vm.text)") {
                 let current = vm.text

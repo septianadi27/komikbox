@@ -5,8 +5,7 @@ struct RootView: View {
     @Environment(LibraryStore.self) private var store
     @Environment(DownloadManager.self) private var downloads
 
-    @State private var selection = 0
-    @State private var badge = 0
+    @State private var chrome = TabChrome.shared
 
     var body: some View {
         Group {
@@ -18,43 +17,36 @@ struct RootView: View {
                     }
                 }
             } else {
-                TabView(selection: $selection) {
+                TabView(selection: $chrome.selection) {
                     NavigationStack {
                         HomeView()
                     }
-                    .tabItem { Label(Strings.Tab.home, systemImage: "house") }
+                    .toolbar(.hidden, for: .tabBar)
                     .tag(0)
                     NavigationStack {
                         BrowseView()
                     }
-                    .tabItem { Label(Strings.Tab.browse, systemImage: "square.grid.2x2") }
+                    .toolbar(.hidden, for: .tabBar)
                     .tag(1)
                     NavigationStack {
                         SearchView()
                     }
-                    .tabItem { Label(Strings.Tab.search, systemImage: "magnifyingglass") }
+                    .toolbar(.hidden, for: .tabBar)
                     .tag(2)
                     NavigationStack {
                         LibraryView()
                     }
-                    .tabItem { Label(Strings.Tab.library, systemImage: "books.vertical") }
-                    .badge(badge)
+                    .toolbar(.hidden, for: .tabBar)
                     .tag(3)
                 }
-                .adaptableSidebar()
+                .overlay(alignment: .bottom) {
+                    TabChromeBar()
+                }
             }
         }
         .preferredColorScheme(settings.themeMode.colorScheme)
         .onAppear {
             downloads.configure(baseURL: settings.apiBaseURL)
-            badge = store.badgeCount()
-        }
-        .onChange(of: selection) { _, _ in
-            badge = store.badgeCount()
-        }
-        .task {
-            try? await Task.sleep(nanoseconds: 2_500_000_000)
-            badge = store.badgeCount()
         }
     }
 }

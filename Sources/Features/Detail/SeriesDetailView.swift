@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct SeriesDetailView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var chromeToken: UUID?
     let mangaID: String
     var title: String? = nil
     var coverURL: String? = nil
@@ -57,6 +59,19 @@ struct SeriesDetailView: View {
         .background { AppBackground() }
         .navigationTitle(vm.detail?.title ?? title ?? "Detail")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
+        .toolbar(.hidden, for: .tabBar)
+        .onAppear {
+            if chromeToken == nil {
+                chromeToken = TabChrome.shared.registerBack { dismiss() }
+            }
+        }
+        .onDisappear {
+            if let token = chromeToken {
+                TabChrome.shared.unregisterBack(token)
+                chromeToken = nil
+            }
+        }
         .refreshable {
             APIClient.clearURLCache()
             await APIMemoryCache.shared.clear()

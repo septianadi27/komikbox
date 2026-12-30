@@ -2,6 +2,8 @@ import SwiftUI
 
 /// Daftar komik untuk satu tag (genre/tema/subformat) yang dipilih dari Detail.
 struct TaggedListView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var chromeToken: UUID?
     let title: String
     let initialQuery: BrowseQuery
 
@@ -49,6 +51,20 @@ struct TaggedListView: View {
         }
         .background { AppBackground() }
         .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
+        .toolbar(.hidden, for: .tabBar)
+        .onAppear {
+            if chromeToken == nil {
+                chromeToken = TabChrome.shared.registerBack { dismiss() }
+            }
+        }
+        .onDisappear {
+            if let token = chromeToken {
+                TabChrome.shared.unregisterBack(token)
+                chromeToken = nil
+            }
+        }
         .navigationBarTitleDisplayMode(.inline)
         .task {
             vm.query = initialQuery

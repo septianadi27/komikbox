@@ -38,10 +38,12 @@ struct LibraryView: View {
     @State private var windowBookmark = LoadWindow()
     @State private var windowHistory = LoadWindow()
     @State private var searchText = ""
+    @State private var scrollController = ScrollOffsetController()
 
     var body: some View {
         ScrollView {
             let entries = historyEntries()
+            ScrollPin(controller: scrollController)
             VStack(alignment: .leading, spacing: Spacing.m) {
                 segmentChips
 
@@ -56,7 +58,7 @@ struct LibraryView: View {
             }
             .padding(.horizontal, Spacing.l)
             .padding(.top, 4)
-            .padding(.bottom, Spacing.l)
+            .padding(.bottom, 84)
             .frame(maxWidth: 700)
             .frame(maxWidth: .infinity)
         }
@@ -64,6 +66,11 @@ struct LibraryView: View {
         .background { AppBackground() }
         .navigationTitle("Rak")
         .navigationBarTitleDisplayMode(.inline)
+        .coordinateSpace(name: "tabScroll")
+        .onPreferenceChange(ScrollYKey.self) { value in
+            TabChrome.shared.updateOffset(-value)
+        }
+        .onAppear { TabChrome.shared.setController(scrollController, tab: 3) }
     }
 
     // MARK: - Top chips
