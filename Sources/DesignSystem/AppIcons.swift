@@ -3,6 +3,11 @@ import SwiftUI
 /// Semua ikon Phosphor yang dipakai aplikasi (disalin ke katalog aset lokal,
 /// sehingga IPA tidak membawa 9.108 ikon paket PhosphorSwift).
 enum Ph: String {
+    case house = "house"
+    case dotsThreeVertical = "dots-three-vertical"
+    case caretDoubleDown = "caret-double-down"
+    case arrowUp = "arrow-up"
+    case arrowLeft = "arrow-left"
     case arrowsClockwise = "arrows-clockwise"
     case arrowsDownUp = "arrows-down-up"
     case bell

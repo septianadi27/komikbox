@@ -32,8 +32,9 @@ struct ReaderView: View {
     @State private var scrollController = ScrollOffsetController()
     @State private var endHandled = false
     @State private var persistTask: Task<Void, Never>?
-    @State private var jumpTick = 0
     @State private var didRestorePosition = false
+    @State private var bookmarked = false
+    @State private var lastContentMinY: CGFloat = 0
 
     init(chapterID: String, mangaID: String, mangaTitle: String, coverURL: String?, format: String? = nil) {
         self.chapterID = chapterID
@@ -85,8 +86,10 @@ struct ReaderView: View {
 
                 if chromeVisible && !vm.pages.isEmpty {
                     chrome(geo: geo)
+                        .transition(.opacity)
                 }
             }
+            .animation(.easeInOut(duration: 0.2), value: chromeVisible)
             .onAppear { lastKnownWidth = geo.size.width; rebuildHeights(width: geo.size.width) }
             .onChange(of: geo.size.width) { _, newValue in lastKnownWidth = newValue; rebuildHeights(width: newValue) }
         }
@@ -97,6 +100,7 @@ struct ReaderView: View {
             awakeExpired = false
             applyIdleTimer()
             TabChrome.shared.hideBar()
+            bookmarked = store.bookmark(mangaID: mangaID) != nil
         }
         .onDisappear {
             awakeTask?.cancel()
@@ -174,11 +178,6 @@ struct ReaderView: View {
                 pageHeights = newPages.map { pageHeight($0, width: width) }
                 restorePositionIfNeeded(proxy: proxy, pages: newPages)
             }
-            .onChange(of: jumpTick) { _, _ in
-                withAnimation(.easeInOut(duration: 0.25)) {
-                    proxy.scrollTo("endCard", anchor: .top)
-                }
-            }
             .task(id: autoScrollOn) {
                 guard autoScrollOn else { return }
                 while autoScrollOn && !Task.isCancelled {
@@ -207,6 +206,17 @@ struct ReaderView: View {
         guard !vm.pages.isEmpty else { return }
         let visible = frames.filter { $0.value.maxY > 0 }
         guard let top = visible.min(by: { $0.value.minY < $1.value.minY }) else { return }
+        let currentMinY = top.value.minY
+        let scrollDelta = currentMinY - lastContentMinY
+        lastContentMinY = currentMinY
+        // Saat Tap to Scroll aktif: UI sembunyi ketika menggulir turun, muncul saat menggulir naik.
+        if settings.tapToScroll, abs(scrollDelta) > 10 {
+            if scrollDelta < 0, chromeVisible {
+                withAnimation(.easeInOut(duration: 0.2)) { chromeVisible = false }
+            } else if scrollDelta > 0, !chromeVisible {
+                withAnimation(.easeInOut(duration: 0.2)) { chromeVisible = true }
+            }
+        }
         let index = top.key
         guard index < vm.pages.count else { return }
         let height = max(top.value.height, 1)
@@ -331,100 +341,303 @@ struct ReaderView: View {
         }
     }
 
+    private var readProgress: Double {
+        guard !vm.pages.isEmpty else { return 0 }
+        let current = Double(vm.pageIndex) + min(max(vm.pageOffset, 0), 1)
+        return min(max(current / Double(vm.pages.count), 0), 1)
+    }
+
     @ViewBuilder
     private func chrome(geo: GeometryProxy) -> some View {
-        VStack {
-            HStack(spacing: Spacing.m) {
+        ZStack {
+            VStack(spacing: 0) {
+                topBar
+                Spacer(minLength: 0)
+            }
+            VStack(spacing: Spacing.s) {
+                Spacer(minLength: 0)
+                if autoScrollOn {
+                    autoSpeedSlider
+                }
+                bottomPill
+                    .padding(.bottom, 8)
+            }
+            VStack {
+                Spacer()
+                HStack {
+                    Spacer()
+                    quickActions
+                }
+                .padding(.trailing, Spacing.l)
+                .padding(.bottom, 96)
+            }
+        }
+        .transition(.opacity)
+    }
+
+    // MARK: - Top bar
+
+    private var topBar: some View {
+        VStack(spacing: 0) {
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(AppColor.textSecondary.opacity(0.12))
+                    Rectangle().fill(AppColor.accent)
+                        .frame(width: max(g.size.width * readProgress, 0))
+                }
+            }
+            .frame(height: 2.5)
+            .animation(.linear(duration: 0.15), value: readProgress)
+
+            HStack(spacing: Spacing.s) {
                 Button { dismiss() } label: {
-                    PIcon(icon: Ph.x, weight: .bold, size: 18)
-                        .frame(width: 44, height: 44)
+                    topIcon(Ph.arrowLeft)
                 }
-                .accessibilityLabel("Tutup")
-                VStack(alignment: .leading, spacing: 0) {
+                .accessibilityLabel("Kembali")
+
+                VStack(alignment: .leading, spacing: 1) {
                     Text(mangaTitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(AppColor.textPrimary)
                         .lineLimit(1)
+                        .truncationMode(.tail)
                     Text("Chapter \(Formatters.chapter(vm.chapterNumber))")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.caption)
+                        .foregroundStyle(AppColor.textSecondary)
+                        .lineLimit(1)
                 }
-                Spacer()
-                Button { showChapters = true } label: {
-                    PIcon(icon: Ph.listDashes, size: 20)
-                        .frame(width: 44, height: 44)
+                Spacer(minLength: Spacing.s)
+
+                Button {
+                    toggleBookmark()
+                } label: {
+                    topIcon(Ph.bookmarkSimple, filled: bookmarked)
                 }
-                .accessibilityLabel("Daftar chapter")
-                Button { showSettings = true } label: {
-                    PIcon(icon: Ph.slidersHorizontal, size: 20)
-                        .frame(width: 44, height: 44)
+                .accessibilityLabel(bookmarked ? "Hapus bookmark" : "Tandai bookmark")
+
+                Menu {
+                    Button {
+                        showChapters = true
+                    } label: {
+                        Label { Text("Daftar chapter") } icon: { PIcon(icon: Ph.listDashes, size: 14) }
+                    }
+                    Button {
+                        showSettings = true
+                    } label: {
+                        Label { Text("Pengaturan baca") } icon: { PIcon(icon: Ph.slidersHorizontal, size: 14) }
+                    }
+                    Button(role: .destructive) {
+                        dismiss()
+                    } label: {
+                        Label { Text("Tutup reader") } icon: { PIcon(icon: Ph.x, size: 14) }
+                    }
+                } label: {
+                    topIcon(Ph.dotsThreeVertical)
                 }
-                .accessibilityLabel("Pengaturan baca")
+                .accessibilityLabel("Menu lainnya")
             }
-            .padding(.horizontal, Spacing.s)
-            .padding(.top, 4)
-            .background(.ultraThinMaterial)
+            .padding(.horizontal, Spacing.m)
+            .padding(.top, 6)
+            .padding(.bottom, 4)
+        }
+    }
 
-            Spacer()
+    private func topIcon(_ icon: Ph, filled: Bool = false, weight: Ph.IconWeight = .regular) -> some View {
+        PIcon(icon: icon, weight: filled ? .fill : weight, color: AppColor.accent, size: 18)
+            .frame(width: 40, height: 40)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(AppColor.surface)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(AppColor.textSecondary.opacity(0.16), lineWidth: 1)
+            )
+    }
 
-            if autoScrollOn {
-                HStack(spacing: Spacing.s) {
-                    PIcon(icon: Ph.gauge, color: AppColor.textSecondary, size: 14)
-                    Slider(value: Binding(get: { settings.autoScrollSpeed }, set: { settings.autoScrollSpeed = $0 }), in: 15...240, step: 5)
-                    Text("\(Int(settings.autoScrollSpeed))")
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .frame(width: 28, alignment: .trailing)
-                }
-                .padding(.horizontal, Spacing.l)
-                .padding(.vertical, 6)
-                .background(.ultraThinMaterial)
+    // MARK: - Floating bottom pill
+
+    private var autoSpeedSlider: some View {
+        HStack(spacing: Spacing.s) {
+            PIcon(icon: Ph.gauge, color: AppColor.textSecondary, size: 14)
+            Slider(value: Binding(get: { settings.autoScrollSpeed }, set: { settings.autoScrollSpeed = $0 }), in: 15...240, step: 5)
+            Text("\(Int(settings.autoScrollSpeed))")
+                .font(.caption2.monospacedDigit())
+                .foregroundStyle(AppColor.textSecondary)
+                .frame(width: 28, alignment: .trailing)
+        }
+        .padding(.horizontal, Spacing.m)
+        .padding(.vertical, 7)
+        .background(
+            Capsule(style: .continuous)
+                .fill(AppColor.surface)
+                .shadow(color: Color.black.opacity(0.12), radius: 10, y: 4)
+        )
+        .padding(.horizontal, 28)
+    }
+
+    private var bottomPill: some View {
+        HStack(spacing: 2) {
+            pillIconButton(icon: Ph.caretLeft, disabled: vm.prevChapterID == nil) {
+                Task { await goPrev() }
             }
-
-            HStack(spacing: Spacing.l) {
-                Button {
-                    Task { await goPrev() }
-                } label: {
-                    PIcon(icon: Ph.caretLeft, weight: .bold, size: 20)
-                        .frame(width: 44, height: 44)
-                }
-                .disabled(vm.prevChapterID == nil)
-                .accessibilityLabel("Chapter sebelumnya")
-
-                Spacer()
-
-                Button {
-                    autoScrollOn.toggle()
-                } label: {
-                    PIcon(icon: autoScrollOn ? Ph.pauseCircle : Ph.playCircle, weight: .fill, size: 26)
-                        .frame(width: 44, height: 44)
-                }
-                .accessibilityLabel(autoScrollOn ? "Jeda auto-scroll" : "Mulai auto-scroll")
-
-                Text("\(vm.pageIndex + 1)/\(max(vm.pages.count, 1))")
-                    .font(.footnote.monospacedDigit())
-                    .foregroundStyle(.secondary)
-
-                Button {
-                    jumpTick += 1
-                } label: {
-                    PIcon(icon: Ph.caretDown, weight: .bold, size: 20)
-                        .frame(width: 44, height: 44)
-                }
-                .accessibilityLabel("Lompat ke bawah")
-
-                Spacer()
-
-                Button {
-                    Task { await goNext() }
-                } label: {
-                    PIcon(icon: Ph.caretRight, weight: .bold, size: 20)
-                        .frame(width: 44, height: 44)
-                }
-                .disabled(vm.nextChapterID == nil)
-                .accessibilityLabel("Chapter berikutnya")
+            .accessibilityLabel("Chapter sebelumnya")
+            pillDivider
+            pillLabelButton(icon: Ph.listDashes, title: "Chapter") {
+                showChapters = true
             }
-            .padding(.horizontal, Spacing.s)
-            .background(.ultraThinMaterial)
+            pillLabelButton(icon: autoScrollOn ? Ph.pauseCircle : Ph.playCircle, title: "Auto", active: autoScrollOn) {
+                autoScrollOn.toggle()
+            }
+            pillLabelButton(icon: Ph.slidersHorizontal, title: "Mode") {
+                showSettings = true
+            }
+            pillLabelButton(icon: Ph.arrowUp, title: "Top") {
+                scrollReaderToTop()
+            }
+            pillDivider
+            pillIconButton(icon: Ph.caretRight, disabled: vm.nextChapterID == nil) {
+                Task { await goNext() }
+            }
+            .accessibilityLabel("Chapter berikutnya")
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(
+            Capsule(style: .continuous)
+                .fill(AppColor.surface)
+                .shadow(color: Color.black.opacity(0.18), radius: 14, y: 5)
+        )
+        .overlay(
+            Capsule(style: .continuous)
+                .stroke(AppColor.textSecondary.opacity(0.16), lineWidth: 1)
+        )
+    }
+
+    private var pillDivider: some View {
+        Rectangle()
+            .fill(AppColor.textSecondary.opacity(0.18))
+            .frame(width: 1, height: 26)
+    }
+
+    private func pillLabelButton(icon: Ph, title: String, active: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 2) {
+                PIcon(icon: icon, weight: active ? .fill : .regular, color: AppColor.accent, size: 18)
+                    .frame(width: 34, height: 24)
+                    .background(Capsule().fill(active ? AppColor.accent.opacity(0.16) : Color.clear))
+                Text(title)
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(AppColor.textPrimary)
+            }
+            .frame(minWidth: 52)
+            .padding(.vertical, 2)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func pillIconButton(icon: Ph, disabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            PIcon(icon: icon, weight: .bold, color: AppColor.accent, size: 16)
+                .frame(width: 34, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled)
+        .opacity(disabled ? 0.35 : 1)
+    }
+
+    // MARK: - Floating quick actions
+
+    private var quickActions: some View {
+        VStack(spacing: 10) {
+            Button {
+                goHome()
+            } label: {
+                quickButtonLabel(Ph.house)
+            }
+            .accessibilityLabel("Beranda")
+
+            Button {
+                scrollReaderToBottom()
+            } label: {
+                quickButtonLabel(Ph.caretDoubleDown)
+            }
+            .accessibilityLabel("Ke bawah")
+        }
+    }
+
+    private func quickButtonLabel(_ icon: Ph) -> some View {
+        PIcon(icon: icon, weight: .bold, color: AppColor.accent, size: 18)
+            .frame(width: 44, height: 44)
+            .background(
+                Circle()
+                    .fill(AppColor.surface)
+                    .shadow(color: Color.black.opacity(0.16), radius: 10, y: 4)
+            )
+            .overlay(
+                Circle().stroke(AppColor.textSecondary.opacity(0.16), lineWidth: 1)
+            )
+    }
+
+    // MARK: - Reader actions
+
+    private func scrollReaderToTop() {
+        guard let sv = scrollController.scrollView else { return }
+        sv.setContentOffset(CGPoint(x: sv.contentOffset.x, y: -sv.adjustedContentInset.top), animated: true)
+    }
+
+    private func scrollReaderToBottom() {
+        guard let sv = scrollController.scrollView else { return }
+        let maxY = max(sv.contentSize.height - sv.bounds.height + sv.adjustedContentInset.bottom, 0)
+        sv.setContentOffset(CGPoint(x: sv.contentOffset.x, y: maxY), animated: true)
+    }
+
+    private func goHome() {
+        TabChrome.shared.selection = 0
+        dismiss()
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 120_000_000)
+            popNavigationToRoot()
+        }
+    }
+
+    private func popNavigationToRoot() {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first
+        guard let window = scene?.windows.first(where: { $0.isKeyWindow }) ?? scene?.windows.first,
+              let root = window.rootViewController else { return }
+        var navs: [UINavigationController] = []
+        func walk(_ vc: UIViewController) {
+            if let nav = vc as? UINavigationController {
+                navs.append(nav)
+            }
+            vc.children.forEach(walk)
+            if let presented = vc.presentedViewController {
+                walk(presented)
+            }
+        }
+        walk(root)
+        for nav in navs where nav.viewControllers.count > 1 {
+            nav.popToRootViewController(animated: false)
+        }
+    }
+
+    private func toggleBookmark() {
+        if bookmarked {
+            store.removeBookmark(mangaID: mangaID)
+            bookmarked = false
+        } else {
+            store.upsertBookmark(
+                mangaID: mangaID,
+                title: mangaTitle,
+                coverURLString: coverURL,
+                latestChapterNumber: vm.chapterNumber,
+                latestChapterID: currentChapterID,
+                status: .reading
+            )
+            bookmarked = true
         }
     }
 
@@ -434,6 +647,7 @@ struct ReaderView: View {
         endHandled = false
         autoScrollOn = false
         didRestorePosition = false
+        lastContentMinY = 0
         await vm.load(
             chapterID: id,
             mangaID: mangaID,
@@ -444,6 +658,7 @@ struct ReaderView: View {
             downloads: downloads
         )
         rebuildHeights(width: lastKnownWidth)
+        bookmarked = store.bookmark(mangaID: mangaID) != nil
         if keepAutoScroll, !vm.pages.isEmpty {
             Task {
                 try? await Task.sleep(nanoseconds: 350_000_000)
