@@ -38,6 +38,7 @@ final class LibraryLogicTests: XCTestCase {
 
         let item = try XCTUnwrap(store.bookmark(mangaID: "m1"))
         item.latestChapterNumber = 12
+        item.latestChapterNumberValue = 12
         XCTAssertEqual(store.badgeCount(), 1)
         XCTAssertEqual(store.updateItems().count, 1)
 
