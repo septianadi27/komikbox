@@ -75,7 +75,7 @@ struct LibraryView: View {
 
     // MARK: - Top chips
 
-    private func segmentChips() -> some View {
+    private var segmentChips: some View {
         Picker("Tampilkan", selection: $segment) {
             ForEach(Segment.allCases) { seg in
                 Text(seg.title).tag(seg)
