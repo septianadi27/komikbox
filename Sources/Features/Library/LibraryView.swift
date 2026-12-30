@@ -37,12 +37,13 @@ struct LibraryView: View {
     @State private var sort: BookmarkSort = .updated
     @State private var windowBookmark = LoadWindow()
     @State private var windowHistory = LoadWindow()
+    @State private var searchText = ""
 
     var body: some View {
         ScrollView {
             let entries = historyEntries()
             VStack(alignment: .leading, spacing: Spacing.m) {
-                segmentChips(historyCount: entries.count)
+                segmentChips
 
                 switch segment {
                 case .bookmarks:
@@ -57,47 +58,21 @@ struct LibraryView: View {
             .frame(maxWidth: 700)
             .frame(maxWidth: .infinity)
         }
+        .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Cari di Rak")
         .background { AppBackground() }
         .navigationTitle("Rak")
     }
 
     // MARK: - Top chips
 
-    private func count(for segment: Segment) -> Int {
-        switch segment {
-        case .bookmarks: return bookmarks.count
-        case .downloads: return downloadedItems.count
-        case .history: return historyEntries().count
-        }
-    }
-
-    private func segmentChips(historyCount: Int) -> some View {
-        HStack(spacing: 8) {
+    private func segmentChips() -> some View {
+        Picker("Tampilkan", selection: $segment) {
             ForEach(Segment.allCases) { seg in
-                let selected = segment == seg
-                let segCount = seg == .history ? historyCount : count(for: seg)
-                Button {
-                    withAnimation(.easeInOut(duration: 0.15)) { segment = seg }
-                } label: {
-                    HStack(spacing: 5) {
-                        PIcon(icon: seg.icon, weight: selected ? .fill : .regular, color: selected ? AppColor.accent : AppColor.textSecondary, size: 13)
-                        Text(seg.title)
-                            .font(.subheadline.weight(.semibold))
-                        Text("\(segCount)")
-                            .font(.caption2.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 7)
-                    .foregroundStyle(selected ? AppColor.accent : AppColor.textPrimary)
-                    .background(Capsule().fill(selected ? AppColor.accent.opacity(0.14) : AppColor.surface))
-                    .overlay(Capsule().stroke(selected ? AppColor.accent.opacity(0.5) : Color.clear, lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(seg.title) \(segCount)")
+                Text(seg.title).tag(seg)
             }
-            Spacer(minLength: 0)
         }
+        .pickerStyle(.segmented)
+        .frame(maxWidth: .infinity)
     }
 
     private func menuChip(icon: Ph, text: String) -> some View {
@@ -143,17 +118,20 @@ struct LibraryView: View {
 
     @ViewBuilder
     private var bookmarkContent: some View {
-        let filtered = filteredBookmarks
+        let filtered = filteredBookmarks.filter { item in
+            guard !searchText.isEmpty else { return true }
+            return item.title.localizedCaseInsensitiveContains(searchText)
+        }
         let progressMap = latestProgressMap()
-        HStack(spacing: 8) {
-            Menu {
-                Button("Semua status") { statusFilter = nil }
+        HStack(spacing: Spacing.s) {
+            Picker("Status", selection: $statusFilter) {
+                Text("Semua status").tag(ReadingStatus?.none)
                 ForEach(ReadingStatus.allCases) { status in
-                    Button(status.label) { statusFilter = status }
+                    Text(status.label).tag(ReadingStatus?.some(status))
                 }
-            } label: {
-                menuChip(icon: Ph.funnelSimple, text: statusFilter?.label ?? "Semua status")
             }
+            .pickerStyle(.segmented)
+
             Menu {
                 ForEach(BookmarkSort.allCases) { item in
                     Button(item.label) { sort = item }
@@ -346,9 +324,19 @@ struct LibraryView: View {
 
     @ViewBuilder
     private var downloadContent: some View {
-        let queue = activeQueue
-        let groups = groupedDownloads
         let covers = coverURLMap()
+        let queue = activeQueue.filter { item in
+            guard !searchText.isEmpty else { return true }
+            return item.mangaTitle.localizedCaseInsensitiveContains(searchText)
+                || Formatters.chapter(item.chapterNumberDisplay).contains(searchText)
+        }
+        let groups = groupedDownloads.filter { group in
+            guard !searchText.isEmpty else { return true }
+            if group.title.localizedCaseInsensitiveContains(searchText) { return true }
+            return group.items.contains {
+                Formatters.chapter($0.chapterNumberDisplay).contains(searchText)
+            }
+        }
 
         HStack(spacing: Spacing.s) {
             PIcon(icon: Ph.hardDrive, color: AppColor.textSecondary, size: 14)
@@ -374,11 +362,15 @@ struct LibraryView: View {
         )
 
         if queue.isEmpty && groups.isEmpty {
-            emptyBox(
-                icon: Ph.downloadSimple,
-                title: "Belum ada chapter terunduh",
-                message: "Unduh chapter dari halaman Detail untuk membaca tanpa jaringan."
-            )
+            if searchText.isEmpty {
+                emptyBox(
+                    icon: Ph.downloadSimple,
+                    title: "Belum ada chapter terunduh",
+                    message: "Unduh chapter dari halaman Detail untuk membaca tanpa jaringan."
+                )
+            } else {
+                emptyBox(icon: Ph.magnifyingGlass, title: "Tidak ada hasil", message: "Coba kata kunci lain pada unduhan.")
+            }
         }
 
         if !queue.isEmpty {
@@ -563,7 +555,14 @@ struct LibraryView: View {
 
     @ViewBuilder
     private func historyContent(entries: [(bucket: String, item: ChapterProgress)]) -> some View {
-        if entries.isEmpty {
+        let visible = entries.filter { entry in
+            guard !searchText.isEmpty else { return true }
+            return entry.item.mangaTitle.localizedCaseInsensitiveContains(searchText)
+                || Formatters.chapter(entry.item.chapterNumberDisplay).contains(searchText)
+        }
+        if visible.isEmpty && !searchText.isEmpty {
+            emptyBox(icon: Ph.magnifyingGlass, title: "Tidak ada hasil", message: "Coba kata kunci lain pada riwayat.")
+        } else if visible.isEmpty {
             emptyBox(
                 icon: Ph.clockCounterClockwise,
                 title: "Belum ada riwayat baca",
@@ -571,8 +570,8 @@ struct LibraryView: View {
             )
         } else {
             LazyVStack(alignment: .leading, spacing: Spacing.m) {
-                ForEach(Array(entries.enumerated()), id: \.element.item.chapterID) { index, entry in
-                    if index == 0 || entries[index - 1].bucket != entry.bucket {
+                ForEach(Array(visible.enumerated()), id: \.element.item.chapterID) { index, entry in
+                    if index == 0 || visible[index - 1].bucket != entry.bucket {
                         Text(entry.bucket.uppercased())
                             .font(.caption2.weight(.bold))
                             .foregroundStyle(.secondary)
