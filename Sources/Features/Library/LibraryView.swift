@@ -178,7 +178,7 @@ struct LibraryView: View {
                 NavigationLink {
                     SeriesDetailView(mangaID: item.mangaID, title: item.title, coverURL: item.coverURL)
                 } label: {
-                    CoverThumb(url: URL(string: item.coverURL ?? ""), width: 112, height: 168, shouldLoad: shouldLoad)
+                    CoverThumb(url: URL(string: item.coverURL ?? ""), width: 56, height: 84, shouldLoad: shouldLoad)
                 }
                 .buttonStyle(.plain)
 

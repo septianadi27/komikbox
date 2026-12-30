@@ -4,7 +4,6 @@ struct BrowseView: View {
     @Environment(AppSettings.self) private var settings
     @State private var vm = BrowseViewModel()
     @State private var showFilter = false
-    @State private var searchText = ""
     @State private var window = LoadWindow()
 
     private var sortLabel: String {
@@ -130,16 +129,6 @@ struct BrowseView: View {
                     }
                     .accessibilityLabel("Filter")
                 }
-            }
-            .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Cari judul manga...")
-            .task(id: searchText) {
-                let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-                let next: String? = trimmed.isEmpty ? nil : trimmed
-                guard next != vm.query.q else { return }
-                try? await Task.sleep(nanoseconds: 400_000_000)
-                if Task.isCancelled { return }
-                vm.query.q = next
-                await vm.reload()
             }
             .sheet(isPresented: $showFilter) {
                 FilterSheet(query: vm.query, taxonomies: vm.taxonomies) { newQuery in
