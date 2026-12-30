@@ -19,7 +19,7 @@ struct SearchView: View {
         Group {
             ScrollView {
                     VStack(alignment: .leading, spacing: Spacing.l) {
-                        ScrollPin(controller: scrollController)
+                        ScrollProbe(controller: scrollController)
                         Picker("Cari berdasarkan", selection: $vm.field) {
                             ForEach(SearchField.allCases) { field in
                                 Text(field.label).tag(field)
@@ -43,11 +43,12 @@ struct SearchView: View {
             .background { AppBackground() }
             .navigationTitle("Cari")
             .navigationBarTitleDisplayMode(.inline)
-            .coordinateSpace(name: "tabScroll")
-            .onPreferenceChange(ScrollYKey.self) { value in
-                TabChrome.shared.updateOffset(-value)
+            .onAppear {
+                scrollController.onOffsetChange = { y in
+                    TabChrome.shared.updateOffset(y)
+                }
+                TabChrome.shared.setController(scrollController, tab: 2)
             }
-            .onAppear { TabChrome.shared.setController(scrollController, tab: 2) }
             .searchable(text: $vm.text, placement: .navigationBarDrawer(displayMode: .always), prompt: vm.field.placeholder)
             .task(id: "\(vm.field.rawValue)|\(vm.text)") {
                 let current = vm.text

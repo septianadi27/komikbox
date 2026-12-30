@@ -21,7 +21,7 @@ struct HomeView: View {
             GeometryReader { geo in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: Spacing.l) {
-                        ScrollPin(controller: scrollController)
+                        ScrollProbe(controller: scrollController)
                         HStack(alignment: .center) {
                             Text(Strings.appName)
                                 .font(.title2.bold())
@@ -78,11 +78,12 @@ struct HomeView: View {
             }
             .background { AppBackground() }
             .toolbar(.hidden, for: .navigationBar)
-            .coordinateSpace(name: "tabScroll")
-            .onPreferenceChange(ScrollYKey.self) { value in
-                TabChrome.shared.updateOffset(-value)
+            .onAppear {
+                scrollController.onOffsetChange = { y in
+                    TabChrome.shared.updateOffset(y)
+                }
+                TabChrome.shared.setController(scrollController, tab: 0)
             }
-            .onAppear { TabChrome.shared.setController(scrollController, tab: 0) }
             .refreshable {
                 APIClient.clearURLCache()
                 await vm.load(store: store, forceRefresh: true)

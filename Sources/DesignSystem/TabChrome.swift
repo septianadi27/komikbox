@@ -63,7 +63,7 @@ final class TabChrome {
         if !collapsed {
             if delta > 0 {
                 travelled += delta
-                if y > 20, travelled > 12 {
+                if y > 20, travelled > 6 {
                     travelled = 0
                     withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { collapsed = true }
                 }
@@ -73,7 +73,7 @@ final class TabChrome {
         } else {
             if delta < 0 {
                 travelled += -delta
-                if travelled > 10 {
+                if travelled > 5 {
                     travelled = 0
                     withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { collapsed = false }
                 }
@@ -81,6 +81,7 @@ final class TabChrome {
                 travelled = 0
             }
         }
+        lastOffset = y
     }
 
     func scrollToTop() {
@@ -138,20 +139,17 @@ final class TabChrome {
     }
 }
 
-/// Penanda nol-tinggi di dalam ScrollView: melapor posisi gulir & menangkap UIScrollView untuk scroll-to-top.
-struct ScrollPin: View {
+/// Penanda nol-tinggi di dalam ScrollView: menangkap UIScrollView untuk lapor offset & scroll-to-top.
+struct ScrollProbe: View {
     let controller: ScrollOffsetController
 
     var body: some View {
-        GeometryReader { geo in
-            Color.clear
-                .preference(key: ScrollYKey.self, value: geo.frame(in: .named("tabScroll")).minY)
-        }
-        .frame(height: 0)
-        .background(
-            ScrollViewAccessor(controller: controller)
-                .frame(width: 0, height: 0)
-        )
+        Color.clear
+            .frame(height: 0)
+            .background(
+                ScrollViewAccessor(controller: controller)
+                    .frame(width: 0, height: 0)
+            )
     }
 }
 
@@ -170,48 +168,51 @@ struct TabChromeBar: View {
     }
 
     private var backBar: some View {
-        Button {
-            chrome.goBack()
-        } label: {
-            HStack(spacing: 6) {
-                PIcon(icon: Ph.caretLeft, weight: .bold, size: 14)
-                Text("Kembali")
-                    .font(.subheadline.weight(.semibold))
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 13)
-            .background(
-                RoundedRectangle(cornerRadius: Layout.radiusL, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Layout.radiusL, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [Color.white.opacity(0.22), Color.clear],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
+        HStack(spacing: 0) {
+            Spacer(minLength: 0)
+            Button {
+                chrome.goBack()
+            } label: {
+                HStack(spacing: 6) {
+                    PIcon(icon: Ph.caretLeft, weight: .bold, size: 14)
+                    Text("Kembali")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .padding(.horizontal, 22)
+                .padding(.vertical, 12)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(.ultraThinMaterial)
+                        .overlay(
+                            Capsule(style: .continuous)
+                                .fill(
+                                    LinearGradient(
+                                        colors: [Color.white.opacity(0.22), Color.clear],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
                                 )
-                            )
-                    )
-                    .shadow(color: Color.black.opacity(0.16), radius: 14, y: 5)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Layout.radiusL, style: .continuous)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.55), Color.white.opacity(0.10)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1
-                    )
-            )
-            .foregroundStyle(AppColor.textPrimary)
-            .padding(.horizontal, Spacing.l)
-            .padding(.bottom, 8)
+                        )
+                        .shadow(color: Color.black.opacity(0.16), radius: 14, y: 5)
+                )
+                .overlay(
+                    Capsule(style: .continuous)
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.55), Color.white.opacity(0.10)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1
+                        )
+                )
+                .foregroundStyle(AppColor.textPrimary)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Kembali")
+            Spacer(minLength: 0)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Kembali")
+        .padding(.bottom, 8)
     }
 
     @Namespace private var indicatorNamespace
@@ -304,25 +305,25 @@ struct TabChromeBar: View {
         } else {
             // Mode penuh: vertikal ikon di atas, label di bawah, indikator garis kecil untuk aktif.
             VStack(spacing: 4) {
-                PIcon(
-                    icon: item.icon,
-                    weight: selected ? .fill : .regular,
-                    color: selected ? AppColor.accent : AppColor.textSecondary,
-                    size: 20
-                )
+                ZStack {
+                    if selected {
+                        Capsule(style: .continuous)
+                            .fill(AppColor.accent.opacity(0.16))
+                            .frame(width: 44, height: 28)
+                            .matchedGeometryEffect(id: "tabCapsule", in: indicatorNamespace)
+                    }
+                    PIcon(
+                        icon: item.icon,
+                        weight: selected ? .fill : .regular,
+                        color: selected ? AppColor.accent : AppColor.textSecondary,
+                        size: 19
+                    )
+                }
+                .frame(width: 44, height: 28)
                 Text(item.title)
                     .font(.caption2.weight(selected ? .semibold : .regular))
                     .foregroundStyle(selected ? AppColor.textPrimary : AppColor.textSecondary)
                     .lineLimit(1)
-                ZStack {
-                    Color.clear.frame(height: 3)
-                    if selected {
-                        Capsule()
-                            .fill(AppColor.accent)
-                            .frame(width: 18, height: 3)
-                            .matchedGeometryEffect(id: "tabIndicator", in: indicatorNamespace)
-                    }
-                }
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 2)

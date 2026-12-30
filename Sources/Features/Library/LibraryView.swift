@@ -43,7 +43,7 @@ struct LibraryView: View {
     var body: some View {
         ScrollView {
             let entries = historyEntries()
-            ScrollPin(controller: scrollController)
+            ScrollProbe(controller: scrollController)
             VStack(alignment: .leading, spacing: Spacing.m) {
                 segmentChips
 
@@ -66,11 +66,12 @@ struct LibraryView: View {
         .background { AppBackground() }
         .navigationTitle("Rak")
         .navigationBarTitleDisplayMode(.inline)
-        .coordinateSpace(name: "tabScroll")
-        .onPreferenceChange(ScrollYKey.self) { value in
-            TabChrome.shared.updateOffset(-value)
+        .onAppear {
+            scrollController.onOffsetChange = { y in
+                TabChrome.shared.updateOffset(y)
+            }
+            TabChrome.shared.setController(scrollController, tab: 3)
         }
-        .onAppear { TabChrome.shared.setController(scrollController, tab: 3) }
     }
 
     // MARK: - Top chips

@@ -44,7 +44,7 @@ struct BrowseView: View {
     var body: some View {
         Group {
             ScrollView {
-                    ScrollPin(controller: scrollController)
+                    ScrollProbe(controller: scrollController)
                     HStack(alignment: .center) {
                         Text("Jelajah")
                             .font(.title2.bold())
@@ -152,11 +152,12 @@ struct BrowseView: View {
                 }
             .background { AppBackground() }
             .toolbar(.hidden, for: .navigationBar)
-            .coordinateSpace(name: "tabScroll")
-            .onPreferenceChange(ScrollYKey.self) { value in
-                TabChrome.shared.updateOffset(-value)
+            .onAppear {
+                scrollController.onOffsetChange = { y in
+                    TabChrome.shared.updateOffset(y)
+                }
+                TabChrome.shared.setController(scrollController, tab: 1)
             }
-            .onAppear { TabChrome.shared.setController(scrollController, tab: 1) }
             .sheet(isPresented: $showFilter) {
                 FilterSheet(query: vm.query, taxonomies: vm.taxonomies) { newQuery in
                     vm.query = newQuery

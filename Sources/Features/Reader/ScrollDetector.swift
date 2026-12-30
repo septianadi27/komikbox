@@ -5,6 +5,21 @@ import UIKit
 /// dan menggeser contentOffset langsung (60 fps, tanpa layout pass).
 final class ScrollOffsetController {
     weak var scrollView: UIScrollView?
+    var onOffsetChange: (@MainActor (CGFloat) -> Void)?
+    private var offsetObservation: NSKeyValueObservation?
+
+    func bind(_ scroll: UIScrollView) {
+        if scrollView === scroll, offsetObservation != nil { return }
+        offsetObservation?.invalidate()
+        scrollView = scroll
+        offsetObservation = scroll.observe(\.contentOffset, options: [.new]) { [weak self] scrollView, _ in
+            let y = scrollView.contentOffset.y + scrollView.adjustedContentInset.top
+            let callback = self?.onOffsetChange
+            Task { @MainActor in
+                callback?(y)
+            }
+        }
+    }
 }
 
 struct ScrollViewAccessor: UIViewRepresentable {
@@ -44,7 +59,7 @@ struct ScrollViewAccessor: UIViewRepresentable {
             var current: UIView? = superview
             while let view = current {
                 if let scroll = view as? UIScrollView {
-                    controller?.scrollView = scroll
+                    controller?.bind(scroll)
                     return
                 }
                 current = view.superview
