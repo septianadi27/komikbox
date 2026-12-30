@@ -50,13 +50,13 @@ final class TabChrome {
     func updateOffset(_ offset: CGFloat) {
         guard hiddenDepth == 0, backStack.isEmpty else { return }
         let y = max(offset, 0)
-        if y > 60, y > lastOffset + 4 {
+        if y > 20, y > lastOffset + 4 {
             if !collapsed {
-                withAnimation(.easeInOut(duration: 0.2)) { collapsed = true }
+                withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { collapsed = true }
             }
-        } else if y < 20 || y < lastOffset - 12 {
+        } else if y <= 2 || y < lastOffset - 10 {
             if collapsed {
-                withAnimation(.easeInOut(duration: 0.2)) { collapsed = false }
+                withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { collapsed = false }
             }
         }
         lastOffset = y
@@ -67,9 +67,16 @@ final class TabChrome {
             sv.setContentOffset(CGPoint(x: sv.contentOffset.x, y: -sv.adjustedContentInset.top), animated: true)
         }
         if collapsed {
-            withAnimation(.easeInOut(duration: 0.2)) { collapsed = false }
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { collapsed = false }
         }
         lastOffset = 0
+    }
+
+    /// Ketuk pil ringkas: kembali ke mode penuh tanpa berpindah halaman.
+    func expandOnly() {
+        if collapsed {
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { collapsed = false }
+        }
     }
 
     func select(_ tab: Int) {
@@ -80,7 +87,7 @@ final class TabChrome {
         selection = tab
         lastOffset = 0
         if collapsed {
-            withAnimation(.easeInOut(duration: 0.2)) { collapsed = false }
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { collapsed = false }
         }
     }
 
@@ -165,71 +172,101 @@ struct TabChromeBar: View {
         .accessibilityLabel("Kembali")
     }
 
-    @ViewBuilder
+    @Namespace private var indicatorNamespace
+
     private var tabBar: some View {
-        if chrome.collapsed {
-            Button {
-                chrome.scrollToTop()
-            } label: {
-                HStack(spacing: 6) {
-                    PIcon(icon: chrome.activeTab.icon, weight: .fill, color: AppColor.accent, size: 13)
-                    Text(chrome.activeTab.title)
-                        .font(.footnote.weight(.semibold))
-                    PIcon(icon: Ph.caretUp, weight: .bold, color: AppColor.textSecondary, size: 9)
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .background(
-                    Capsule()
-                        .fill(.regularMaterial)
-                )
-                .overlay(
-                    Capsule().stroke(AppColor.textSecondary.opacity(0.16), lineWidth: 1)
-                )
-                .shadow(color: Color.black.opacity(0.12), radius: 8, y: 3)
-                .padding(.bottom, 10)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Kembali ke atas, \(chrome.activeTab.title)")
-            .transition(.opacity.combined(with: .scale(scale: 0.9)))
-        } else {
-            HStack(spacing: 0) {
-                ForEach(chrome.items) { item in
-                    let selected = chrome.selection == item.id
+        HStack(spacing: 0) {
+            ForEach(chrome.items) { item in
+                let selected = chrome.selection == item.id
+                if !chrome.collapsed || selected {
                     Button {
-                        chrome.select(item.id)
-                    } label: {
-                        VStack(spacing: 3) {
-                            PIcon(
-                                icon: item.icon,
-                                weight: selected ? .fill : .regular,
-                                color: selected ? AppColor.accent : AppColor.textSecondary,
-                                size: 20
-                            )
-                            Text(item.title)
-                                .font(.caption2.weight(selected ? .semibold : .regular))
-                                .foregroundStyle(selected ? AppColor.accent : AppColor.textSecondary)
+                        if chrome.collapsed {
+                            chrome.expandOnly()
+                        } else {
+                            chrome.select(item.id)
                         }
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 8)
-                        .padding(.bottom, 6)
-                        .contentShape(Rectangle())
+                    } label: {
+                        itemContent(item, selected: selected)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(item.title)
+                    .transition(
+                        chrome.collapsed
+                            ? .asymmetric(
+                                insertion: .opacity.combined(with: .scale(scale: 0.7)),
+                                removal: .opacity.combined(with: .scale(scale: 0.7)).animation(.easeOut(duration: 0.18))
+                            )
+                            : .asymmetric(
+                                insertion: .opacity.combined(with: .scale(scale: 0.7)).animation(.easeOut(duration: 0.25).delay(0.08)),
+                                removal: .opacity.combined(with: .scale(scale: 0.7)).animation(.easeOut(duration: 0.18))
+                            )
+                    )
                 }
             }
-            .background(
-                Rectangle()
-                    .fill(.regularMaterial)
-                    .ignoresSafeArea(edges: .bottom)
-            )
-            .overlay(alignment: .top) {
-                Rectangle()
-                    .fill(AppColor.textSecondary.opacity(0.14))
-                    .frame(height: 0.5)
+        }
+        .padding(.horizontal, chrome.collapsed ? 16 : 8)
+        .padding(.vertical, chrome.collapsed ? 9 : 8)
+        .frame(maxWidth: chrome.collapsed ? nil : .infinity)
+        .background(
+            Capsule(style: .continuous)
+                .fill(AppColor.surface)
+                .shadow(color: Color.black.opacity(0.16), radius: 14, y: 5)
+        )
+        .overlay(
+            Capsule(style: .continuous)
+                .stroke(AppColor.textSecondary.opacity(0.16), lineWidth: 1)
+        )
+        .padding(.horizontal, chrome.collapsed ? 0 : 16)
+        .padding(.bottom, 8)
+        .animation(.spring(response: 0.32, dampingFraction: 0.82), value: chrome.collapsed)
+        .animation(.spring(response: 0.3, dampingFraction: 0.85), value: chrome.selection)
+    }
+
+    @ViewBuilder
+    private func itemContent(_ item: TabChrome.TabItem, selected: Bool) -> some View {
+        if chrome.collapsed {
+            // Mode ringkas: ikon di kiri, label di kanan (horizontal), tanpa indikator.
+            HStack(spacing: 7) {
+                PIcon(
+                    icon: item.icon,
+                    weight: selected ? .fill : .regular,
+                    color: AppColor.accent,
+                    size: 16
+                )
+                Text(item.title)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(AppColor.textPrimary)
+                    .fixedSize()
             }
-            .transition(.opacity)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .contentShape(Rectangle())
+        } else {
+            // Mode penuh: vertikal ikon di atas, label di bawah, indikator garis kecil untuk aktif.
+            VStack(spacing: 4) {
+                PIcon(
+                    icon: item.icon,
+                    weight: selected ? .fill : .regular,
+                    color: selected ? AppColor.accent : AppColor.textSecondary,
+                    size: 20
+                )
+                Text(item.title)
+                    .font(.caption2.weight(selected ? .semibold : .regular))
+                    .foregroundStyle(selected ? AppColor.textPrimary : AppColor.textSecondary)
+                    .lineLimit(1)
+                ZStack {
+                    Color.clear.frame(height: 3)
+                    if selected {
+                        Capsule()
+                            .fill(AppColor.accent)
+                            .frame(width: 18, height: 3)
+                            .matchedGeometryEffect(id: "tabIndicator", in: indicatorNamespace)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 2)
+            .contentShape(Rectangle())
         }
     }
 }
