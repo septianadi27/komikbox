@@ -46,6 +46,7 @@ enum Ph: String {
     case slidersHorizontal = "sliders-horizontal"
     case sparkle
     case square
+    case star
     case sun
     case trash
     case trophy
