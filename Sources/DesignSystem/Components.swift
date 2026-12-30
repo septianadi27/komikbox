@@ -304,6 +304,57 @@ struct StatPill: View {
 
 // MARK: - Site-style components
 
+struct CoverRatingBadge: View {
+    let rate: Double
+    var compact: Bool = false
+
+    var body: some View {
+        HStack(spacing: 2) {
+            PIcon(icon: Ph.star, weight: .fill, color: .yellow, size: compact ? 8 : 10)
+            Text(String(format: "%.1f", rate))
+                .font(.system(size: compact ? 9 : 11, weight: .semibold))
+                .foregroundStyle(.white)
+        }
+        .padding(.horizontal, compact ? 4 : 6)
+        .padding(.vertical, compact ? 2 : 3)
+        .background(Capsule().fill(Color.black.opacity(0.62)))
+    }
+}
+
+struct BadgeView: View {
+    let text: String
+    var icon: Ph? = nil
+    var tint: Color = AppColor.accent
+    var filled: Bool = false
+
+    var body: some View {
+        HStack(spacing: 3) {
+            if let icon {
+                PIcon(icon: icon, weight: .fill, color: filled ? .white : tint, size: 10)
+            }
+            Text(text)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(filled ? .white : tint)
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+        .background(Capsule().fill(filled ? tint : tint.opacity(0.14)))
+    }
+}
+
+struct CoverThumb: View {
+    let url: URL?
+    var width: CGFloat = 64
+    var height: CGFloat = 96
+    var shouldLoad: Bool = true
+
+    var body: some View {
+        RemoteImage(url: url, shouldLoad: shouldLoad, maxPixel: 360)
+            .frame(width: width, height: height)
+            .clipShape(RoundedRectangle(cornerRadius: Layout.radiusS, style: .continuous))
+    }
+}
+
 struct MangaRow: View {
     let card: MangaCard
     var showsDescription: Bool = true
