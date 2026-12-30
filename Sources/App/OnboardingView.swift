@@ -197,10 +197,12 @@ struct OnboardingView: View {
         @ViewBuilder preview: () -> Preview,
         @ViewBuilder highlights: () -> some View
     ) -> some View {
-        GeometryReader { geo in
+        let previewContent = preview()
+        let highlightsContent = highlights()
+        return GeometryReader { geo in
             ScrollView {
                 VStack(spacing: Spacing.l) {
-                    preview()
+                    previewContent
 
                     VStack(spacing: Spacing.s) {
                         HStack(spacing: 5) {
@@ -222,7 +224,7 @@ struct OnboardingView: View {
                     .padding(.horizontal, Spacing.l)
 
                     VStack(alignment: .leading, spacing: Spacing.m) {
-                        highlights()
+                        highlightsContent
                     }
                     .padding(.horizontal, Spacing.l)
                 }
