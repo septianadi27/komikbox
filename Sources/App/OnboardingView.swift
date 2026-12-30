@@ -29,6 +29,7 @@ struct OnboardingView: View {
                 libraryPage(settings: s).tag(3)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            .frame(maxHeight: .infinity)
             .animation(.easeInOut(duration: 0.2), value: page)
 
             HStack(spacing: 8) {
@@ -196,38 +197,39 @@ struct OnboardingView: View {
         @ViewBuilder preview: () -> Preview,
         @ViewBuilder highlights: () -> some View
     ) -> some View {
-        ScrollView {
-            VStack(spacing: Spacing.l) {
-                preview()
-                    .padding(.top, Spacing.m)
+        GeometryReader { geo in
+            ScrollView {
+                VStack(spacing: Spacing.l) {
+                    preview()
 
-                VStack(spacing: Spacing.s) {
-                    HStack(spacing: 5) {
-                        PIcon(icon: icon, weight: .fill, color: AppColor.accent, size: 12)
-                        Text(kicker.uppercased())
-                            .font(.caption2.weight(.bold))
-                            .tracking(0.6)
-                            .foregroundStyle(AppColor.accent)
+                    VStack(spacing: Spacing.s) {
+                        HStack(spacing: 5) {
+                            PIcon(icon: icon, weight: .fill, color: AppColor.accent, size: 12)
+                            Text(kicker.uppercased())
+                                .font(.caption2.weight(.bold))
+                                .tracking(0.6)
+                                .foregroundStyle(AppColor.accent)
+                        }
+                        Text(title)
+                            .font(.title2.bold())
+                            .multilineTextAlignment(.center)
+                        Text(subtitle)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    Text(title)
-                        .font(.title2.bold())
-                        .multilineTextAlignment(.center)
-                    Text(subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.horizontal, Spacing.l)
+                    .padding(.horizontal, Spacing.l)
 
-                VStack(alignment: .leading, spacing: Spacing.m) {
-                    highlights()
+                    VStack(alignment: .leading, spacing: Spacing.m) {
+                        highlights()
+                    }
+                    .padding(.horizontal, Spacing.l)
                 }
-                .padding(.horizontal, Spacing.l)
-                .padding(.bottom, Spacing.l)
+                .padding(.vertical, Spacing.m)
+                .frame(maxWidth: 520)
+                .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .center)
             }
-            .frame(maxWidth: 520)
-            .frame(maxWidth: .infinity)
         }
     }
 
