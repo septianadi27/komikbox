@@ -32,6 +32,7 @@ final class TabChrome {
     var collapsed: Bool = false
     var hiddenDepth: Int = 0
     private var lastOffset: CGFloat = 0
+    private var travelled: CGFloat = 0
     private var controllers: [Int: ScrollOffsetController] = [:]
     private var backStack: [(id: UUID, action: () -> Void)] = []
 
@@ -50,16 +51,36 @@ final class TabChrome {
     func updateOffset(_ offset: CGFloat) {
         guard hiddenDepth == 0, backStack.isEmpty else { return }
         let y = max(offset, 0)
-        if y > 20, y > lastOffset + 4 {
-            if !collapsed {
-                withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { collapsed = true }
-            }
-        } else if y <= 2 || y < lastOffset - 10 {
+        let delta = y - lastOffset
+        lastOffset = y
+        if y <= 4 {
+            travelled = 0
             if collapsed {
                 withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { collapsed = false }
             }
+            return
         }
-        lastOffset = y
+        if !collapsed {
+            if delta > 0 {
+                travelled += delta
+                if y > 20, travelled > 12 {
+                    travelled = 0
+                    withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { collapsed = true }
+                }
+            } else {
+                travelled = 0
+            }
+        } else {
+            if delta < 0 {
+                travelled += -delta
+                if travelled > 10 {
+                    travelled = 0
+                    withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { collapsed = false }
+                }
+            } else {
+                travelled = 0
+            }
+        }
     }
 
     func scrollToTop() {
@@ -70,10 +91,12 @@ final class TabChrome {
             withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { collapsed = false }
         }
         lastOffset = 0
+        travelled = 0
     }
 
     /// Ketuk pil ringkas: kembali ke mode penuh tanpa berpindah halaman.
     func expandOnly() {
+        travelled = 0
         if collapsed {
             withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { collapsed = false }
         }
@@ -86,6 +109,7 @@ final class TabChrome {
         }
         selection = tab
         lastOffset = 0
+        travelled = 0
         if collapsed {
             withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { collapsed = false }
         }
@@ -158,11 +182,29 @@ struct TabChromeBar: View {
             .padding(.vertical, 13)
             .background(
                 RoundedRectangle(cornerRadius: Layout.radiusL, style: .continuous)
-                    .fill(AppColor.surface)
+                    .fill(.ultraThinMaterial)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Layout.radiusL, style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [Color.white.opacity(0.22), Color.clear],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                    )
+                    .shadow(color: Color.black.opacity(0.16), radius: 14, y: 5)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: Layout.radiusL, style: .continuous)
-                    .stroke(AppColor.textSecondary.opacity(0.18), lineWidth: 1)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.55), Color.white.opacity(0.10)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1
+                    )
             )
             .foregroundStyle(AppColor.textPrimary)
             .padding(.horizontal, Spacing.l)
@@ -209,12 +251,30 @@ struct TabChromeBar: View {
         .frame(maxWidth: chrome.collapsed ? nil : .infinity)
         .background(
             Capsule(style: .continuous)
-                .fill(AppColor.surface)
-                .shadow(color: Color.black.opacity(0.16), radius: 14, y: 5)
+                .fill(.ultraThinMaterial)
+                .overlay(
+                    Capsule(style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.28), Color.clear, Color.white.opacity(0.06)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .allowsHitTesting(false)
+                )
+                .shadow(color: Color.black.opacity(0.20), radius: 16, y: 6)
         )
         .overlay(
             Capsule(style: .continuous)
-                .stroke(AppColor.textSecondary.opacity(0.16), lineWidth: 1)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.60), Color.white.opacity(0.12)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
         )
         .padding(.horizontal, chrome.collapsed ? 0 : 16)
         .padding(.bottom, 8)
