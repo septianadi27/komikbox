@@ -58,7 +58,7 @@ workflows:
           REPO="$CM_REPO_SLUG"
           command -v gh >/dev/null 2>&1 || brew install gh
           if [ -z "${CM_TAG:-}" ] || [ "${CM_TAG}" = "main-latest" ]; then
-            echo "Bukan tag rilis rilis; main-latest dibangun oleh GitHub Actions."
+            echo "Bukan tag rilis; main-latest dibangun oleh GitHub Actions."
             exit 0
           fi
           TAG="$CM_TAG"
