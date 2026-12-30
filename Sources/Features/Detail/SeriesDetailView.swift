@@ -546,7 +546,8 @@ struct SeriesDetailView: View {
             coverURLString: vm.detail?.coverURL?.absoluteString ?? coverURL,
             latestChapterNumber: vm.detail?.latestChapterNumber ?? vm.chapters.first?.chapterNumber,
             latestChapterID: vm.detail?.latestChapterID,
-            status: status
+            status: status,
+            totalChapters: vm.detail?.totalChapters
         )
         vm.bookmark = store.bookmark(mangaID: mangaID)
     }

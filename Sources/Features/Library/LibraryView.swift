@@ -135,13 +135,30 @@ struct LibraryView: View {
         }
         let progressMap = latestProgressMap()
         HStack(spacing: Spacing.s) {
-            Picker("Status", selection: $statusFilter) {
-                Text("Semua status").tag(ReadingStatus?.none)
-                ForEach(ReadingStatus.allCases) { status in
-                    Text(status.label).tag(ReadingStatus?.some(status))
+            Menu {
+                Button {
+                    statusFilter = nil
+                } label: {
+                    if statusFilter == nil {
+                        Label("Semua status", systemImage: "checkmark")
+                    } else {
+                        Text("Semua status")
+                    }
                 }
+                ForEach(ReadingStatus.allCases) { status in
+                    Button {
+                        statusFilter = status
+                    } label: {
+                        if statusFilter == status {
+                            Label(status.label, systemImage: "checkmark")
+                        } else {
+                            Text(status.label)
+                        }
+                    }
+                }
+            } label: {
+                menuChip(icon: Ph.funnelSimple, text: statusFilter?.label ?? "Semua status")
             }
-            .pickerStyle(.segmented)
 
             Menu {
                 ForEach(BookmarkSort.allCases) { item in
@@ -170,6 +187,17 @@ struct LibraryView: View {
         }
     }
 
+    private func totalChaptersMap() -> [String: Int] {
+        var map: [String: Int] = [:]
+        for item in progressItems where map[item.mangaID] == nil {
+            if let total = item.totalChapters { map[item.mangaID] = total }
+        }
+        for item in bookmarks {
+            if map[item.mangaID] == nil, let total = item.totalChapters { map[item.mangaID] = total }
+        }
+        return map
+    }
+
     private func latestProgressMap() -> [String: ChapterProgress] {
         var map: [String: ChapterProgress] = [:]
         for item in progressItems where map[item.mangaID] == nil {
@@ -179,6 +207,7 @@ struct LibraryView: View {
     }
 
     private func bookmarkCard(_ item: Bookmark, progress: ChapterProgress?, shouldLoad: Bool) -> some View {
+        let totalChapters = item.totalChapters ?? progress?.totalChapters
         let fraction: Double = {
             guard let progress, progress.pageCount > 0 else { return 0 }
             return min(1, Double(progress.pageIndex + 1) / Double(progress.pageCount))
@@ -208,7 +237,7 @@ struct LibraryView: View {
                     BadgeView(text: item.readingStatus.label, icon: statusIcon(item.readingStatus), tint: statusTint(item.readingStatus))
 
                     if let progress {
-                        Text("Ch. \(Formatters.chapter(progress.chapterNumberDisplay)) · hal \(progress.pageIndex + 1)/\(max(progress.pageCount, 1))")
+                        Text("Ch. \(Formatters.chapter(progress.chapterNumberDisplay))\(totalChapters.map { " / \($0)" } ?? "") · hal \(progress.pageIndex + 1)/\(max(progress.pageCount, 1))")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         ProgressView(value: fraction)
@@ -217,7 +246,7 @@ struct LibraryView: View {
                             .font(.caption2.monospacedDigit())
                             .foregroundStyle(.secondary)
                     } else if let latest = item.latestNumber {
-                        Text("Ch. \(Formatters.chapter(latest))")
+                        Text("Ch. \(Formatters.chapter(latest))\(totalChapters.map { " / \($0)" } ?? "")")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -336,6 +365,7 @@ struct LibraryView: View {
     @ViewBuilder
     private var downloadContent: some View {
         let covers = coverURLMap()
+        let totals = totalChaptersMap()
         let queue = activeQueue.filter { item in
             guard !searchText.isEmpty else { return true }
             return item.mangaTitle.localizedCaseInsensitiveContains(searchText)
@@ -394,7 +424,7 @@ struct LibraryView: View {
         }
 
         ForEach(groups, id: \.mangaID) { group in
-            downloadGroup(group, covers: covers)
+            downloadGroup(group, covers: covers, totals: totals)
         }
     }
 
@@ -440,7 +470,7 @@ struct LibraryView: View {
         )
     }
 
-    private func downloadGroup(_ group: (mangaID: String, title: String, items: [DownloadedChapter]), covers: [String: URL]) -> some View {
+    private func downloadGroup(_ group: (mangaID: String, title: String, items: [DownloadedChapter]), covers: [String: URL], totals: [String: Int]) -> some View {
         VStack(spacing: 0) {
             HStack(alignment: .top, spacing: Spacing.m) {
                 NavigationLink {
@@ -491,7 +521,7 @@ struct LibraryView: View {
                         )
                     } label: {
                         HStack {
-                            Text("Chapter \(Formatters.chapter(item.chapterNumberDisplay))")
+                            Text("Chapter \(Formatters.chapter(item.chapterNumberDisplay))\(totals[item.mangaID].map { " / \($0)" } ?? "")")
                                 .font(.subheadline.weight(.medium))
                             Spacer()
                             Text(Formatters.bytes(item.byteSize))
@@ -566,6 +596,7 @@ struct LibraryView: View {
 
     @ViewBuilder
     private func historyContent(entries: [(bucket: String, item: ChapterProgress)]) -> some View {
+        let totals = totalChaptersMap()
         let visible = entries.filter { entry in
             guard !searchText.isEmpty else { return true }
             return entry.item.mangaTitle.localizedCaseInsensitiveContains(searchText)
@@ -588,7 +619,7 @@ struct LibraryView: View {
                             .foregroundStyle(.secondary)
                             .padding(.top, index == 0 ? 0 : Spacing.s)
                     }
-                    historyCard(entry.item, shouldLoad: windowHistory.shouldLoad(index))
+                    historyCard(entry.item, totalChapters: entry.item.totalChapters ?? totals[entry.item.mangaID], shouldLoad: windowHistory.shouldLoad(index))
                         .onAppear { windowHistory.appear(index) }
                         .onDisappear { windowHistory.disappear(index) }
                 }
@@ -596,7 +627,7 @@ struct LibraryView: View {
         }
     }
 
-    private func historyCard(_ item: ChapterProgress, shouldLoad: Bool) -> some View {
+    private func historyCard(_ item: ChapterProgress, totalChapters: Int?, shouldLoad: Bool) -> some View {
         HStack(spacing: Spacing.m) {
             NavigationLink {
                 ReaderView(
@@ -613,7 +644,7 @@ struct LibraryView: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(AppColor.textPrimary)
                             .lineLimit(2)
-                        Text("Ch. \(Formatters.chapter(item.chapterNumberDisplay)) · hal \(item.pageIndex + 1)/\(max(item.pageCount, 1))\(item.isCompleted ? " · selesai" : "")")
+                        Text("Ch. \(Formatters.chapter(item.chapterNumberDisplay))\(totalChapters.map { " / \($0)" } ?? "") · hal \(item.pageIndex + 1)/\(max(item.pageCount, 1))\(item.isCompleted ? " · selesai" : "")")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         Text(Formatters.relative(item.updatedAt))

@@ -12,6 +12,7 @@ final class Bookmark {
     var latestChapterID: String?
     var seenLatestChapterNumber: Int?
     var seenLatestChapterNumberValue: Double?
+    var totalChapters: Int?
     var isMuted: Bool?
     var addedAt: Date
     var updatedAt: Date
@@ -28,7 +29,8 @@ final class Bookmark {
         addedAt: Date = Date(),
         updatedAt: Date = Date(),
         latestChapterNumberValue: Double? = nil,
-        seenLatestChapterNumberValue: Double? = nil
+        seenLatestChapterNumberValue: Double? = nil,
+        totalChapters: Int? = nil
     ) {
         self.mangaID = mangaID
         self.title = title
@@ -42,6 +44,7 @@ final class Bookmark {
         self.updatedAt = updatedAt
         self.latestChapterNumberValue = latestChapterNumberValue
         self.seenLatestChapterNumberValue = seenLatestChapterNumberValue
+        self.totalChapters = totalChapters
     }
 
     var readingStatus: ReadingStatus {
@@ -75,6 +78,7 @@ final class ChapterProgress {
     var coverURL: String?
     var chapterNumber: Int
     var chapterNumberValue: Double?
+    var totalChapters: Int?
     var pageIndex: Int
     var pageOffset: Double
     var pageCount: Int
@@ -94,7 +98,8 @@ final class ChapterProgress {
         isCompleted: Bool,
         nextChapterID: String?,
         updatedAt: Date = Date(),
-        chapterNumberValue: Double? = nil
+        chapterNumberValue: Double? = nil,
+        totalChapters: Int? = nil
     ) {
         self.chapterID = chapterID
         self.mangaID = mangaID
@@ -102,6 +107,7 @@ final class ChapterProgress {
         self.coverURL = coverURL
         self.chapterNumber = chapterNumber
         self.chapterNumberValue = chapterNumberValue
+        self.totalChapters = totalChapters
         self.pageIndex = pageIndex
         self.pageOffset = pageOffset
         self.pageCount = pageCount

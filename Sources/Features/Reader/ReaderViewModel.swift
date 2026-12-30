@@ -19,6 +19,7 @@ final class ReaderViewModel {
     var pageIndex: Int = 0
     var pageOffset: Double = 0
     var chapterNumber: Double = 0
+    var totalChapters: Int?
     var isLoading = false
     var errorMessage: String?
 
@@ -86,6 +87,7 @@ final class ReaderViewModel {
             pageStates = Dictionary(uniqueKeysWithValues: pages.map { ($0.url, ImageState.loading) })
             pageIndex = ReaderLogic.clampPage(stored?.pageIndex ?? 0, pageCount: pages.count)
             pageOffset = stored?.pageOffset ?? 0
+            totalChapters = stored?.totalChapters ?? store.bookmark(mangaID: mangaID)?.totalChapters
         } else {
             do {
                 let detail = try await api.chapterDetail(id: chapterID)
@@ -95,6 +97,8 @@ final class ReaderViewModel {
                 pageStates = Dictionary(uniqueKeysWithValues: pages.map { ($0.url, ImageState.loading) })
                 pageIndex = ReaderLogic.clampPage(stored?.pageIndex ?? 0, pageCount: pages.count)
                 pageOffset = stored?.pageOffset ?? 0
+                let seriesTotal = (try? await api.detail(id: mangaID))?.totalChapters
+                totalChapters = seriesTotal ?? stored?.totalChapters ?? store.bookmark(mangaID: mangaID)?.totalChapters
                 store.recordProgress(
                     chapterID: chapterID,
                     mangaID: mangaID,
@@ -104,7 +108,8 @@ final class ReaderViewModel {
                     pageIndex: pageIndex,
                     pageOffset: pageOffset,
                     pageCount: pages.count,
-                    nextChapterID: detail.nextID
+                    nextChapterID: detail.nextID,
+                    totalChapters: totalChapters
                 )
             } catch {
                 errorMessage = (error as? APIError)?.errorDescription ?? "Gagal memuat chapter"
@@ -163,7 +168,8 @@ final class ReaderViewModel {
             pageIndex: pageIndex,
             pageOffset: pageOffset,
             pageCount: pages.count,
-            nextChapterID: nextChapterID
+            nextChapterID: nextChapterID,
+            totalChapters: totalChapters
         )
     }
 
