@@ -39,6 +39,7 @@ struct LibraryView: View {
     @State private var windowHistory = LoadWindow()
     @State private var searchText = ""
     @State private var scrollController = ScrollOffsetController()
+    @State private var pendingDelete: Bookmark?
 
     var body: some View {
         ScrollView {
@@ -61,6 +62,25 @@ struct LibraryView: View {
             .padding(.bottom, 84)
             .frame(maxWidth: 700)
             .frame(maxWidth: .infinity)
+        }
+        .confirmationDialog(
+            "Hapus bookmark?",
+            isPresented: Binding(
+                get: { pendingDelete != nil },
+                set: { if !$0 { pendingDelete = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: pendingDelete
+        ) { item in
+            Button("Hapus \"\(item.title)\"", role: .destructive) {
+                store.removeBookmark(mangaID: item.mangaID)
+                pendingDelete = nil
+            }
+            Button("Batal", role: .cancel) {
+                pendingDelete = nil
+            }
+        } message: { item in
+            Text("\"\(item.title)\" akan dihapus dari rak bookmark. Unduhan dan riwayat baca tetap tersimpan.")
         }
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Cari di Rak")
         .background { AppBackground() }
@@ -306,7 +326,7 @@ struct LibraryView: View {
                 .accessibilityLabel((item.isMuted ?? false) ? "Bunyikan pembaruan" : "Bisukan pembaruan")
 
                 Button {
-                    store.removeBookmark(mangaID: item.mangaID)
+                    pendingDelete = item
                 } label: {
                     PIcon(icon: Ph.trash, color: .red, size: 18)
                         .frame(width: 44, height: 44)
