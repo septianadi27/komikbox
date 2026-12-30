@@ -84,13 +84,14 @@ final class HomeViewModel {
         }
     }
 
-    func load(store: LibraryStore) async {
+    func load(store: LibraryStore, forceRefresh: Bool = false) async {
         isLoading = true
         errorMessage = nil
         refreshLocal(store: store)
-
-        await store.refreshUpdates(api: api)
-        refreshLocal(store: store)
+        if forceRefresh {
+            await APIMemoryCache.shared.clear()
+        }
+        let updatesTask = Task { await store.refreshUpdates(api: api, force: forceRefresh) }
 
         do {
             async let recoTask = api.recommendationList(slug: "home")
@@ -98,6 +99,8 @@ final class HomeViewModel {
             async let topTask = api.top(limit: 20, filter: HomeTab.daily.rawValue)
             async let feedTask = api.list(query: feedQuery())
             let (reco, heroList, topEnv, feedEnv) = try await (recoTask, heroTask, topTask, feedTask)
+            await updatesTask.value
+            refreshLocal(store: store)
             recommendations = reco.mangas ?? []
             hero = heroList.mangas ?? []
             rankItems = topEnv.data ?? []
@@ -105,6 +108,8 @@ final class HomeViewModel {
             isOffline = false
             saveSnapshot(store: store)
         } catch {
+            await updatesTask.value
+            refreshLocal(store: store)
             isOffline = !NetworkMonitor.shared.isConnected
             errorMessage = (error as? APIError)?.errorDescription ?? "Gagal memuat beranda"
             if recommendations.isEmpty && hero.isEmpty {

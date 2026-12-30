@@ -38,7 +38,7 @@ Catatan: repo private → asset release hanya bisa diunduh setelah login GitHub.
 - [ ] Jelajah: filter genre+status menerapkan hasil; scroll bawah menambah item.
 - [ ] Cari judul/author/artist menampilkan hasil; riwayat pencarian tersimpan.
 - [ ] Detail: bookmark 4 status, Lanjutkan membuka chapter & halaman terakhir dibaca, Komik Serupa muncul.
-- [ ] Reader: Gulir (auto-scroll 4 level), Per halaman, Dua halaman (landscape ≥ 700 pt).
+- [ ] Reader: Gulir saja dengan auto-scroll slider 15–240 pt/dtk, lanjut otomatis antar chapter.
 - [ ] Lanjut otomatis default ON jeda 3 dtk menuju chapter berikutnya; chapter terakhir kembali ke detail.
 - [ ] Airplane mode → placeholder "Tidak ada koneksi internet"; online kembali → gambar termuat otomatis.
 - [ ] Unduh 1 chapter → terbaca di airplane mode; Rak → Unduhan menampilkan ukuran & bisa dihapus.

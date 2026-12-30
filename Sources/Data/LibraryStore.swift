@@ -120,9 +120,24 @@ final class LibraryStore {
         updateItems().count
     }
 
-    func refreshUpdates(api: APIClient) async {
-        for item in bookmarks() where item.isMuted != true {
-            if let detail = try? await api.detail(id: item.mangaID) {
+    private var lastUpdateRefresh: Date?
+
+    func refreshUpdates(api: APIClient, force: Bool = false) async {
+        if !force, let last = lastUpdateRefresh, Date().timeIntervalSince(last) < 300 { return }
+        lastUpdateRefresh = Date()
+        let targets = bookmarks().filter { $0.isMuted != true }.map(\.mangaID)
+
+        await withTaskGroup(of: (String, MangaDetail?).self) { group in
+            var iterator = targets.makeIterator()
+            for _ in 0..<4 {
+                guard let id = iterator.next() else { break }
+                group.addTask { (id, try? await api.detail(id: id)) }
+            }
+            while let (id, detail) = await group.next() {
+                if let next = iterator.next() {
+                    group.addTask { (next, try? await api.detail(id: next)) }
+                }
+                guard let detail, let item = bookmark(mangaID: id) else { continue }
                 let newNumber = detail.latestChapterNumber ?? 0
                 if Double(item.latestChapterNumber ?? 0) != newNumber {
                     item.latestChapterNumber = Int(newNumber.rounded())
@@ -189,12 +204,6 @@ final class LibraryStore {
         guard let item = progress(chapterID: chapterID) else { return }
         item.isCompleted = true
         item.updatedAt = Date()
-        save()
-    }
-
-    func clearHistory() {
-        let all = (try? context.fetch(FetchDescriptor<ChapterProgress>())) ?? []
-        all.forEach { context.delete($0) }
         save()
     }
 

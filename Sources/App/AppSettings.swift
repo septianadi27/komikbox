@@ -112,7 +112,7 @@ final class AppSettings {
         autoNextDelay = d.object(forKey: Keys.autoNextDelay) as? Int ?? 3
         hasOnboarded = d.bool(forKey: Keys.hasOnboarded)
         readingBackground = ReadingBackground(rawValue: d.string(forKey: Keys.readingBackground) ?? "") ?? .system
-        autoScrollSpeed = d.object(forKey: Keys.autoScrollSpeed) as? Double ?? 55
+        autoScrollSpeed = d.object(forKey: Keys.autoScrollSpeed) as? Double ?? 90
     }
 
     var apiBaseURL: URL {

@@ -16,7 +16,7 @@ struct HomeView: View {
     var body: some View {
         @Bindable var vm = vm
 
-        NavigationStack {
+        Group {
             GeometryReader { geo in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: Spacing.l) {
@@ -71,7 +71,7 @@ struct HomeView: View {
             }
             .refreshable {
                 APIClient.clearURLCache()
-                await vm.load(store: store)
+                await vm.load(store: store, forceRefresh: true)
             }
             .sheet(isPresented: $showSettings) {
                 SettingsView()

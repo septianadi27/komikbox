@@ -2,27 +2,14 @@ import SwiftUI
 import SwiftData
 
 struct ReaderSettingsSheet: View {
-    var format: String? = nil
-
     @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
-
-    private var isLockedToScroll: Bool {
-        let fmt = (format ?? "").lowercased()
-        return fmt.contains("manhwa") || fmt.contains("manhua")
-    }
 
     var body: some View {
         @Bindable var s = settings
 
         NavigationStack {
             Form {
-                Section("Mode baca") {
-                    Text("Gulir (default). Kecepatan & lanjut otomatis diatur di bawah.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
                 Section("Kecepatan autoscroll") {
                     HStack(spacing: Spacing.s) {
                         PIcon(icon: Ph.gauge, color: AppColor.textSecondary, size: 14)

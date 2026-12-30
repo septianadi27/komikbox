@@ -9,12 +9,13 @@ struct RootView: View {
     @State private var badge = 0
 
     var body: some View {
-        ZStack {
-            AppBackground()
-
+        Group {
             if !settings.hasOnboarded {
-                OnboardingView {
-                    settings.hasOnboarded = true
+                ZStack {
+                    AppBackground()
+                    OnboardingView {
+                        settings.hasOnboarded = true
+                    }
                 }
             } else {
                 TabView(selection: $selection) {

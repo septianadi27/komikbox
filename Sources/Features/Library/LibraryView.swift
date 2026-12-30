@@ -40,8 +40,9 @@ struct LibraryView: View {
 
     var body: some View {
         ScrollView {
+            let entries = historyEntries()
             VStack(alignment: .leading, spacing: Spacing.m) {
-                segmentChips
+                segmentChips(historyCount: entries.count)
 
                 switch segment {
                 case .bookmarks:
@@ -49,7 +50,7 @@ struct LibraryView: View {
                 case .downloads:
                     downloadContent
                 case .history:
-                    historyContent
+                    historyContent(entries: entries)
                 }
             }
             .padding(Spacing.l)
@@ -70,10 +71,11 @@ struct LibraryView: View {
         }
     }
 
-    private var segmentChips: some View {
+    private func segmentChips(historyCount: Int) -> some View {
         HStack(spacing: 8) {
             ForEach(Segment.allCases) { seg in
                 let selected = segment == seg
+                let segCount = seg == .history ? historyCount : count(for: seg)
                 Button {
                     withAnimation(.easeInOut(duration: 0.15)) { segment = seg }
                 } label: {
@@ -81,7 +83,7 @@ struct LibraryView: View {
                         PIcon(icon: seg.icon, weight: selected ? .fill : .regular, color: selected ? AppColor.accent : AppColor.textSecondary, size: 13)
                         Text(seg.title)
                             .font(.subheadline.weight(.semibold))
-                        Text("\(count(for: seg))")
+                        Text("\(segCount)")
                             .font(.caption2.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
@@ -92,7 +94,7 @@ struct LibraryView: View {
                     .overlay(Capsule().stroke(selected ? AppColor.accent.opacity(0.5) : Color.clear, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(seg.title) \(count(for: seg))")
+                .accessibilityLabel("\(seg.title) \(segCount)")
             }
             Spacer(minLength: 0)
         }
@@ -142,6 +144,7 @@ struct LibraryView: View {
     @ViewBuilder
     private var bookmarkContent: some View {
         let filtered = filteredBookmarks
+        let progressMap = latestProgressMap()
         HStack(spacing: 8) {
             Menu {
                 Button("Semua status") { statusFilter = nil }
@@ -170,7 +173,7 @@ struct LibraryView: View {
         } else {
             LazyVStack(spacing: Spacing.m) {
                 ForEach(Array(filtered.enumerated()), id: \.element.mangaID) { index, item in
-                    bookmarkCard(item, shouldLoad: windowBookmark.shouldLoad(index))
+                    bookmarkCard(item, progress: progressMap[item.mangaID], shouldLoad: windowBookmark.shouldLoad(index))
                         .onAppear { windowBookmark.appear(index) }
                         .onDisappear { windowBookmark.disappear(index) }
                 }
@@ -178,12 +181,15 @@ struct LibraryView: View {
         }
     }
 
-    private func latestProgress(for mangaID: String) -> ChapterProgress? {
-        progressItems.first { $0.mangaID == mangaID }
+    private func latestProgressMap() -> [String: ChapterProgress] {
+        var map: [String: ChapterProgress] = [:]
+        for item in progressItems where map[item.mangaID] == nil {
+            map[item.mangaID] = item
+        }
+        return map
     }
 
-    private func bookmarkCard(_ item: Bookmark, shouldLoad: Bool) -> some View {
-        let progress = latestProgress(for: item.mangaID)
+    private func bookmarkCard(_ item: Bookmark, progress: ChapterProgress?, shouldLoad: Bool) -> some View {
         let fraction: Double = {
             guard let progress, progress.pageCount > 0 else { return 0 }
             return min(1, Double(progress.pageIndex + 1) / Double(progress.pageCount))
@@ -327,20 +333,22 @@ struct LibraryView: View {
         downloadedItems.filter { $0.state == .done }
     }
 
-    private func coverURL(for mangaID: String) -> URL? {
-        if let raw = bookmarks.first(where: { $0.mangaID == mangaID })?.coverURL, let url = URL(string: raw) {
-            return url
+    private func coverURLMap() -> [String: URL] {
+        var map: [String: URL] = [:]
+        for item in progressItems where map[item.mangaID] == nil {
+            if let raw = item.coverURL, let url = URL(string: raw) { map[item.mangaID] = url }
         }
-        if let raw = progressItems.first(where: { $0.mangaID == mangaID })?.coverURL, let url = URL(string: raw) {
-            return url
+        for item in bookmarks where map[item.mangaID] == nil {
+            if let raw = item.coverURL, let url = URL(string: raw) { map[item.mangaID] = url }
         }
-        return nil
+        return map
     }
 
     @ViewBuilder
     private var downloadContent: some View {
         let queue = activeQueue
         let groups = groupedDownloads
+        let covers = coverURLMap()
 
         HStack(spacing: Spacing.s) {
             PIcon(icon: Ph.hardDrive, color: AppColor.textSecondary, size: 14)
@@ -383,7 +391,7 @@ struct LibraryView: View {
         }
 
         ForEach(groups, id: \.mangaID) { group in
-            downloadGroup(group)
+            downloadGroup(group, covers: covers)
         }
     }
 
@@ -429,18 +437,18 @@ struct LibraryView: View {
         )
     }
 
-    private func downloadGroup(_ group: (mangaID: String, title: String, items: [DownloadedChapter])) -> some View {
+    private func downloadGroup(_ group: (mangaID: String, title: String, items: [DownloadedChapter]), covers: [String: URL]) -> some View {
         VStack(spacing: 0) {
             HStack(alignment: .top, spacing: Spacing.m) {
                 NavigationLink {
                     SeriesDetailView(
                         mangaID: group.mangaID,
                         title: group.title,
-                        coverURL: coverURL(for: group.mangaID)?.absoluteString
+                        coverURL: covers[group.mangaID]?.absoluteString
                     )
                 } label: {
                     HStack(alignment: .top, spacing: Spacing.m) {
-                        CoverThumb(url: coverURL(for: group.mangaID), width: 56, height: 84)
+                        CoverThumb(url: covers[group.mangaID], width: 56, height: 84)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(group.title)
                                 .font(.subheadline.weight(.semibold))
@@ -476,7 +484,7 @@ struct LibraryView: View {
                             chapterID: item.chapterID,
                             mangaID: item.mangaID,
                             mangaTitle: item.mangaTitle,
-                            coverURL: coverURL(for: item.mangaID)?.absoluteString
+                            coverURL: covers[item.mangaID]?.absoluteString
                         )
                     } label: {
                         HStack {
@@ -554,8 +562,7 @@ struct LibraryView: View {
     }
 
     @ViewBuilder
-    private var historyContent: some View {
-        let entries = historyEntries()
+    private func historyContent(entries: [(bucket: String, item: ChapterProgress)]) -> some View {
         if entries.isEmpty {
             emptyBox(
                 icon: Ph.clockCounterClockwise,

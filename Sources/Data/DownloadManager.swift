@@ -8,6 +8,7 @@ import Kingfisher
 final class DownloadManager {
     private(set) var progress: [String: Double] = [:]
     private(set) var changeTick: Int = 0
+    private var cancelledIDs = Set<String>()
 
     private let context: ModelContext
     private let settings: AppSettings
@@ -64,6 +65,7 @@ final class DownloadManager {
         siblingNumbers: [Int],
         orderedChapterIDs: [String]
     ) {
+        cancelledIDs.remove(chapter.chapterID)
         if let existing = record(chapterID: chapter.chapterID) {
             if existing.state == .done || existing.state == .downloading { return }
             existing.state = .queued
@@ -92,6 +94,9 @@ final class DownloadManager {
     func delete(chapterID: String) {
         queue.removeAll { $0 == chapterID }
         guard let item = record(chapterID: chapterID) else { return }
+        if item.state == .downloading || item.state == .queued {
+            cancelledIDs.insert(chapterID)
+        }
         let dir = downloadsRoot.appendingPathComponent(item.mangaID, isDirectory: true).appendingPathComponent(chapterID, isDirectory: true)
         try? fileManager.removeItem(at: dir)
         context.delete(item)
@@ -106,6 +111,9 @@ final class DownloadManager {
     func deleteSeries(mangaID: String) {
         let items = allRecords().filter { $0.mangaID == mangaID }
         for item in items {
+            if item.state == .downloading || item.state == .queued {
+                cancelledIDs.insert(item.chapterID)
+            }
             queue.removeAll { $0 == item.chapterID }
             context.delete(item)
         }
@@ -116,6 +124,9 @@ final class DownloadManager {
     func deleteAll() {
         queue.removeAll()
         for item in allRecords() {
+            if item.state == .downloading || item.state == .queued {
+                cancelledIDs.insert(item.chapterID)
+            }
             context.delete(item)
         }
         progress.removeAll()
@@ -203,6 +214,12 @@ final class DownloadManager {
             var total: Int64 = 0
 
             for (index, page) in pages.enumerated() {
+                if cancelledIDs.contains(chapterID) || record(chapterID: chapterID) == nil {
+                    try? fileManager.removeItem(at: dir)
+                    cancelledIDs.remove(chapterID)
+                    progress[chapterID] = nil
+                    return
+                }
                 let ext = page.url.pathExtension.isEmpty ? "jpg" : page.url.pathExtension
                 let fileName = String(format: "page-%04d.%@", index + 1, ext)
                 let target = dir.appendingPathComponent(fileName)
@@ -215,24 +232,46 @@ final class DownloadManager {
                     if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
                         throw APIError.http(http.statusCode)
                     }
-                    try data.write(to: target, options: .atomic)
+                    try await Task.detached(priority: .utility) {
+                        try data.write(to: target, options: .atomic)
+                    }.value
                     total += Int64(data.count)
                 }
 
-                item.byteSize = total
-                item.pageCount = pages.count
+                guard !cancelledIDs.contains(chapterID), let live = record(chapterID: chapterID) else {
+                    try? fileManager.removeItem(at: dir)
+                    cancelledIDs.remove(chapterID)
+                    progress[chapterID] = nil
+                    return
+                }
+                live.byteSize = total
+                live.pageCount = pages.count
                 progress[chapterID] = Double(index + 1) / Double(pages.count)
             }
 
-            item.localPath = "\(item.mangaID)/\(chapterID)"
-            item.pageWidths = pages.map { $0.width }
-            item.pageHeights = pages.map { $0.height }
-            item.state = .done
-            item.downloadedAt = Date()
+            guard !cancelledIDs.contains(chapterID), let live = record(chapterID: chapterID) else {
+                try? fileManager.removeItem(at: dir)
+                cancelledIDs.remove(chapterID)
+                progress[chapterID] = nil
+                return
+            }
+            live.localPath = "\(live.mangaID)/\(chapterID)"
+            live.pageWidths = pages.map { $0.width }
+            live.pageHeights = pages.map { $0.height }
+            live.state = .done
+            live.downloadedAt = Date()
             progress[chapterID] = nil
+            cancelledIDs.remove(chapterID)
             save()
         } catch {
-            item.state = .failed
+            if cancelledIDs.contains(chapterID) || record(chapterID: chapterID) == nil {
+                cancelledIDs.remove(chapterID)
+                progress[chapterID] = nil
+                return
+            }
+            if let live = record(chapterID: chapterID) {
+                live.state = .failed
+            }
             progress[chapterID] = nil
             save()
         }

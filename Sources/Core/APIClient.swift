@@ -46,7 +46,7 @@ actor APIClient {
         self.session = APIClient.sharedSession
     }
 
-    ///	Hapus cache HTTP (dipakai pull-to-refresh agar data benar-benar baru).
+    /// Hapus cache HTTP (dipakai pull-to-refresh agar data benar-benar baru).
     static func clearURLCache() {
         sharedSession.sessionConfiguration.urlCache?.removeAllCachedResponses()
     }
@@ -114,8 +114,13 @@ actor APIClient {
     }
 
     func detail(id: String) async throws -> MangaDetail {
+        if let cached = await APIMemoryCache.shared.detail(id) {
+            return cached
+        }
         let result: APIEnvelope<MangaDetail> = try await envelope("manga/detail/\(id)")
-        return try required(result.data, fallbackMessage: "Seri tidak ditemukan")
+        let value = try required(result.data, fallbackMessage: "Seri tidak ditemukan")
+        await APIMemoryCache.shared.storeDetail(id, value)
+        return value
     }
 
     func similar(id: String) async throws -> [MangaCard] {
@@ -124,11 +129,16 @@ actor APIClient {
     }
 
     func chapters(mangaID: String) async throws -> [ChapterSummary] {
+        if let cached = await APIMemoryCache.shared.chapters(mangaID) {
+            return cached
+        }
         let result: APIEnvelope<[ChapterSummary]> = try await envelope(
             "chapter/\(mangaID)/list",
             query: ["limit": "2000", "sort_by": "chapter_number", "sort_order": "desc"]
         )
-        return result.data ?? []
+        let value = result.data ?? []
+        await APIMemoryCache.shared.storeChapters(mangaID, value)
+        return value
     }
 
     func chapterDetail(id: String) async throws -> ChapterDetail {
@@ -144,5 +154,37 @@ actor APIClient {
     func recommendationList(slug: String) async throws -> RecommendationListDetail {
         let result: APIEnvelope<RecommendationListDetail> = try await envelope("manga/recommendation/lists/\(slug)")
         return try required(result.data, fallbackMessage: "Rekomendasi tidak tersedia")
+    }
+}
+
+
+/// Cache memori jangka pendek (5 menit) untuk detail seri & daftar chapter.
+actor APIMemoryCache {
+    static let shared = APIMemoryCache()
+    private var details: [String: (value: MangaDetail, at: Date)] = [:]
+    private var chapters: [String: (value: [ChapterSummary], at: Date)] = [:]
+    private let ttl: TimeInterval = 300
+
+    func detail(_ id: String) -> MangaDetail? {
+        guard let entry = details[id], Date().timeIntervalSince(entry.at) < ttl else { return nil }
+        return entry.value
+    }
+
+    func storeDetail(_ id: String, _ value: MangaDetail) {
+        details[id] = (value, Date())
+    }
+
+    func chapters(_ id: String) -> [ChapterSummary]? {
+        guard let entry = chapters[id], Date().timeIntervalSince(entry.at) < ttl else { return nil }
+        return entry.value
+    }
+
+    func storeChapters(_ id: String, _ value: [ChapterSummary]) {
+        chapters[id] = (value, Date())
+    }
+
+    func clear() {
+        details.removeAll()
+        chapters.removeAll()
     }
 }

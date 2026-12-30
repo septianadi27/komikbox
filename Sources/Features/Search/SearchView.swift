@@ -15,9 +15,8 @@ struct SearchView: View {
     var body: some View {
         @Bindable var vm = vm
 
-        NavigationStack {
-            GeometryReader { geo in
-                ScrollView {
+        Group {
+            ScrollView {
                     VStack(alignment: .leading, spacing: Spacing.l) {
                         Picker("Cari berdasarkan", selection: $vm.field) {
                             ForEach(SearchField.allCases) { field in
@@ -28,16 +27,15 @@ struct SearchView: View {
 
                         if trimmed.isEmpty {
                             historySection
-                            suggestionsSection(width: geo.size.width - 32)
+                            suggestionsSection
                         } else {
-                            resultsSection(width: geo.size.width - 32)
+                            resultsSection
                         }
                     }
                     .padding(Spacing.l)
                     .frame(maxWidth: 700)
                     .frame(maxWidth: .infinity)
                 }
-            }
             .background { AppBackground() }
             .navigationTitle("Cari")
             .searchable(text: $vm.text, placement: .navigationBarDrawer(displayMode: .always), prompt: vm.field.placeholder)
@@ -86,7 +84,7 @@ struct SearchView: View {
     }
 
     @ViewBuilder
-    private func suggestionsSection(width: CGFloat) -> some View {
+    private var suggestionsSection: some View {
         if !vm.suggestions.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 SectionHeader(title: "Saran", icon: Ph.sparkle)
@@ -107,7 +105,7 @@ struct SearchView: View {
     }
 
     @ViewBuilder
-    private func resultsSection(width: CGFloat) -> some View {
+    private var resultsSection: some View {
         if vm.isSearching {
             ProgressView().frame(maxWidth: .infinity).padding()
         } else if let message = vm.errorMessage {

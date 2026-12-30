@@ -12,7 +12,7 @@ Planning: [`docs/superpowers/plans/2026-12-28-komikbox-implementation.md`](docs/
 
 - 4 tab: Beranda (Lanjutkan, Update, Rekomendasi, Populer + Rank Harian/Mingguan/Semua waktu), Jelajah (filter lengkap), Cari (judul/author/artist), Rak (Bookmark 4 status, Unduhan, Riwayat).
 - Detail seri: statistik, genre/tema, Komik Serupa, daftar chapter + unduh per chapter.
-- Reader 3 mode (Gulir, Per halaman, Dua halaman), auto-scroll 4 level, lanjut otomatis (Infinity Chapter, jeda Instan/3/5 dtk), fallback alasan gambar gagal + auto-retry saat koneksi kembali.
+- Reader mode Gulir dengan auto-scroll berkecepatan slider (15–240 pt/dtk), lanjut otomatis (Infinity Chapter, jeda Instan/3/5 dtk), fallback alasan gambar gagal + auto-retry saat koneksi kembali.
 - Pengaturan: Baca, Unduhan, Tampilan, Sumber (base URL), Penyimpanan (cache), Tentang.
 - Offline: baca chapter terunduh, snapshot beranda, banner offline.
 

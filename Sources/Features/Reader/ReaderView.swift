@@ -29,8 +29,8 @@ struct ReaderView: View {
     @State private var showSettings = false
     @State private var showChapters = false
     @State private var scrollID: URL?
-    @State private var autoOffset: Double = 0
-    @State private var lastWidth: CGFloat = 390
+    @State private var pageHeights: [CGFloat] = []
+    @State private var scrollController = ScrollOffsetController()
     @State private var endHandled = false
     @State private var persistTask: Task<Void, Never>?
     @State private var jumpTick = 0
@@ -84,8 +84,8 @@ struct ReaderView: View {
                     chrome(geo: geo)
                 }
             }
-            .onAppear { lastWidth = geo.size.width }
-            .onChange(of: geo.size.width) { _, newValue in lastWidth = newValue }
+            .onAppear { lastKnownWidth = geo.size.width; rebuildHeights(width: geo.size.width) }
+            .onChange(of: geo.size.width) { _, newValue in lastKnownWidth = newValue; rebuildHeights(width: newValue) }
         }
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
@@ -107,7 +107,7 @@ struct ReaderView: View {
         .sensoryFeedback(.selection, trigger: autoScrollOn)
         .sensoryFeedback(.selection, trigger: currentChapterID)
         .sheet(isPresented: $showSettings) {
-            ReaderSettingsSheet(format: format)
+            ReaderSettingsSheet()
         }
         .sheet(isPresented: $showChapters) {
             ReaderChapterListSheet(mangaID: mangaID, currentChapterID: currentChapterID) { selected in
@@ -126,8 +126,8 @@ struct ReaderView: View {
                         pageView(
                             page,
                             width: width,
-                            height: pageHeight(page, width: width),
-                            shouldLoad: index >= vm.pageIndex - 2 && index <= vm.pageIndex + 2
+                            height: index < pageHeights.count ? pageHeights[index] : pageHeight(page, width: width),
+                            shouldLoad: index >= vm.pageIndex - 3 && index <= vm.pageIndex + 5
                         )
                             .id(page.url)
                             .background(
@@ -150,6 +150,10 @@ struct ReaderView: View {
                             }
                         )
                 }
+                .background(
+                    ScrollViewAccessor(controller: scrollController)
+                        .frame(width: 0, height: 0)
+                )
                 .scrollTargetLayout()
             }
             .coordinateSpace(name: "readerScroll")
@@ -167,10 +171,8 @@ struct ReaderView: View {
             .onPreferenceChange(PageFrameKey.self) { frames in
                 handleFrames(frames)
             }
-            .onChange(of: scrollID) { _, _ in
-                recomputeAutoOffset()
-            }
             .onChange(of: vm.pages) { _, newPages in
+                pageHeights = newPages.map { pageHeight($0, width: width) }
                 restorePositionIfNeeded(proxy: proxy, pages: newPages)
             }
             .onChange(of: jumpTick) { _, _ in
@@ -183,7 +185,7 @@ struct ReaderView: View {
                 while autoScrollOn && !Task.isCancelled {
                     try? await Task.sleep(nanoseconds: 16_666_666)
                     if Task.isCancelled || !autoScrollOn { break }
-                    tickAutoScroll(proxy: proxy, width: width)
+                    tickScroll()
                 }
             }
             .onAppear {
@@ -213,7 +215,6 @@ struct ReaderView: View {
         if index != vm.pageIndex || abs(offset - vm.pageOffset) > 0.02 {
             vm.setPage(index, offset: Double(offset))
             schedulePersist()
-            recomputeAutoOffset()
             if index >= vm.pages.count - 2 {
                 prefetchIfNeeded()
             }
@@ -233,25 +234,19 @@ struct ReaderView: View {
         Task { await vm.prefetchNext(settings: settings) }
     }
 
-    private func tickAutoScroll(proxy: ScrollViewProxy, width: CGFloat) {
-        let heights = vm.pages.map { pageHeight($0, width: width) }
-        let total = heights.reduce(0, +)
-        guard total > 0 else { return }
-        // 60 fps, langkah kecil tanpa animasi supaya gerakan konsisten.
-        autoOffset = min(autoOffset + settings.autoScrollSpeed / 60.0, total)
-        if autoOffset >= total - 1 {
-            autoScrollOn = false
-            return
-        }
-        var remaining = autoOffset
-        for (index, height) in heights.enumerated() {
-            if remaining < height || index == heights.count - 1 {
-                let fraction = height > 0 ? max(0, min(remaining / height, 1)) : 0
-                proxy.scrollTo(vm.pages[index].url, anchor: UnitPoint(x: 0.5, y: fraction))
-                return
-            }
-            remaining -= height
-        }
+    private func rebuildHeights(width: CGFloat) {
+        guard width > 0 else { return }
+        pageHeights = vm.pages.map { pageHeight($0, width: width) }
+    }
+
+    /// Auto-scroll menggeser UIScrollView.contentOffset langsung (tanpa scrollTo / layout pass).
+    private func tickScroll() {
+        guard let sv = scrollController.scrollView else { return }
+        let maxY = max(sv.contentSize.height - sv.bounds.height + sv.adjustedContentInset.bottom, 0)
+        let current = sv.contentOffset.y
+        guard current < maxY - 0.5 else { return }
+        let next = min(current + CGFloat(settings.autoScrollSpeed) / 60.0, maxY)
+        sv.setContentOffset(CGPoint(x: sv.contentOffset.x, y: next), animated: false)
     }
 
     private func pageView(_ page: PageImage, width: CGFloat, height: CGFloat, shouldLoad: Bool = true) -> some View {
@@ -279,7 +274,6 @@ struct ReaderView: View {
                 .multilineTextAlignment(.center)
             if let next = vm.nextChapterID {
                 Button("Chapter berikutnya") {
-                    autoScrollOn = false
                     Task { await load(next) }
                 }
                 .buttonStyle(.borderedProminent)
@@ -362,7 +356,6 @@ struct ReaderView: View {
 
                 Button {
                     autoScrollOn.toggle()
-                    if autoScrollOn { recomputeAutoOffset() }
                 } label: {
                     PIcon(icon: autoScrollOn ? Ph.pauseCircle : Ph.playCircle, weight: .fill, size: 26)
                         .frame(width: 44, height: 44)
@@ -398,10 +391,10 @@ struct ReaderView: View {
     }
 
     private func load(_ id: String) async {
+        let keepAutoScroll = autoScrollOn
         currentChapterID = id
         endHandled = false
         autoScrollOn = false
-        autoOffset = 0
         scrollID = nil
         didRestorePosition = false
         await vm.load(
@@ -413,50 +406,40 @@ struct ReaderView: View {
             store: store,
             downloads: downloads
         )
+        rebuildHeights(width: lastKnownWidth)
         if vm.pages.indices.contains(vm.pageIndex) {
             scrollID = vm.pages[vm.pageIndex].url
         }
-        recomputeAutoOffset()
+        if keepAutoScroll, !vm.pages.isEmpty {
+            Task {
+                try? await Task.sleep(nanoseconds: 350_000_000)
+                if !Task.isCancelled, !autoScrollOn {
+                    autoScrollOn = true
+                }
+            }
+        }
     }
 
-    private func recomputeAutoOffset() {
-        guard vm.pages.indices.contains(vm.pageIndex) else {
-            autoOffset = 0
-            return
-        }
-        let heights = vm.pages.map { pageHeight($0, width: lastWidth) }
-        var total = 0.0
-        for index in 0..<vm.pageIndex where index < heights.count {
-            total += Double(heights[index])
-        }
-        if vm.pageIndex < heights.count {
-            total += Double(heights[vm.pageIndex]) * vm.pageOffset
-        }
-        autoOffset = total
-    }
+    @State private var lastKnownWidth: CGFloat = 390
 
     private func handleEnd() {
         guard !endHandled else { return }
         endHandled = true
-        guard settings.autoNext else { return }
-        if let next = vm.nextChapterID {
-            let delay = settings.autoNextDelay
-            Task {
-                if delay > 0 {
-                    try? await Task.sleep(nanoseconds: UInt64(delay) * 1_000_000_000)
-                }
-                await load(next)
+        guard settings.autoNext, let next = vm.nextChapterID else {
+            autoScrollOn = false
+            return
+        }
+        let delay = settings.autoNextDelay
+        Task {
+            if delay > 0 {
+                try? await Task.sleep(nanoseconds: UInt64(delay) * 1_000_000_000)
             }
-        } else {
-            dismiss()
+            await load(next)
         }
     }
 
     private func goNext() async {
-        guard let next = vm.nextChapterID else {
-            dismiss()
-            return
-        }
+        guard let next = vm.nextChapterID else { return }
         await load(next)
     }
 

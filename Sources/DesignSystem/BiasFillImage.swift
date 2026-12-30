@@ -5,37 +5,51 @@ import Kingfisher
 /// UIImageView custom yang menggambar gambar memenuhi frame (seperti object-fit: fill/cover)
 /// dengan pembagian crop vertikal yang bisa diatur (mis. 2/3 crop di atas, 1/3 di bawah).
 final class BiasFillUIView: UIView {
-    var topCropFraction: CGFloat = 0.66
+    private let imageView = UIImageView()
+
+    var topCropFraction: CGFloat = 0.66 {
+        didSet { layoutImage() }
+    }
+
     var image: UIImage? {
         didSet {
+            imageView.image = image
             isHidden = image == nil
-            setNeedsDisplay()
+            layoutImage()
         }
     }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
+        clipsToBounds = true
         backgroundColor = .clear
-        isOpaque = false
-        contentMode = .redraw
+        imageView.contentMode = .scaleAspectFill
+        imageView.clipsToBounds = true
+        addSubview(imageView)
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
-    override func draw(_ rect: CGRect) {
-        guard let image, bounds.width > 0, bounds.height > 0 else { return }
-        let size = image.size
-        guard size.width > 0, size.height > 0 else { return }
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        layoutImage()
+    }
+
+    private func layoutImage() {
+        guard let size = image?.size, size.width > 0, size.height > 0,
+              bounds.width > 0, bounds.height > 0 else { return }
         let scale = max(bounds.width / size.width, bounds.height / size.height)
-        let drawWidth = size.width * scale
-        let drawHeight = size.height * scale
-        let overflowX = max(drawWidth - bounds.width, 0)
-        let overflowY = max(drawHeight - bounds.height, 0)
-        let x = -overflowX * 0.5
-        let y = -overflowY * topCropFraction
-        image.draw(in: CGRect(x: x, y: y, width: drawWidth, height: drawHeight))
+        let w = size.width * scale
+        let h = size.height * scale
+        let cropY = max(h - bounds.height, 0) * topCropFraction
+        imageView.frame = CGRect(
+            x: (bounds.width - w) / 2,
+            y: -cropY,
+            width: w,
+            height: h
+        )
     }
 }
 

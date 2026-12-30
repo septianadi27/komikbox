@@ -20,31 +20,10 @@ struct BrowseView: View {
     ]
 
     var body: some View {
-        NavigationStack {
-            GeometryReader { geo in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: Spacing.l) {
-                        ForEach(Array(vm.items.enumerated()), id: \.element.id) { index, card in
-                            NavigationLink {
-                                SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
-                            } label: {
-                                MangaRow(card: card, shouldLoad: window.shouldLoad(index))
-                            }
-                            .buttonStyle(.plain)
-                            .onAppear {
-                                window.appear(index)
-                                if card.mangaID == vm.items.last?.mangaID {
-                                    Task { await vm.loadMore() }
-                                }
-                            }
-                            .onDisappear {
-                                window.disappear(index)
-                            }
-                        }
-                    }
-                    .padding(Spacing.l)
-
-                    ScrollView(.horizontal, showsIndicators: false) {
+        Group {
+            ScrollView {
+                    if !vm.query.activeChips.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             ForEach(Array(vm.query.activeChips.enumerated()), id: \.offset) { _, chip in
                                 Button {
@@ -67,6 +46,28 @@ struct BrowseView: View {
                         }
                         .padding(.horizontal, Spacing.l)
                     }
+                    }
+
+                    LazyVStack(alignment: .leading, spacing: Spacing.l) {
+                        ForEach(Array(vm.items.enumerated()), id: \.element.id) { index, card in
+                            NavigationLink {
+                                SeriesDetailView(mangaID: card.mangaID, title: card.title, coverURL: card.coverURL?.absoluteString)
+                            } label: {
+                                MangaRow(card: card, shouldLoad: window.shouldLoad(index))
+                            }
+                            .buttonStyle(.plain)
+                            .onAppear {
+                                window.appear(index)
+                                if card.mangaID == vm.items.last?.mangaID {
+                                    Task { await vm.loadMore() }
+                                }
+                            }
+                            .onDisappear {
+                                window.disappear(index)
+                            }
+                        }
+                    }
+                    .padding(Spacing.l)
 
                     if vm.isLoading {
                         ProgressView().padding(Spacing.l)
@@ -85,7 +86,6 @@ struct BrowseView: View {
                         ProgressView().padding(.bottom, Spacing.l)
                     }
                 }
-            }
             .background { AppBackground() }
             .navigationTitle("Jelajah")
             .toolbar {
@@ -130,6 +130,16 @@ struct BrowseView: View {
                     }
                     .accessibilityLabel("Filter")
                 }
+            }
+            .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Cari judul manga...")
+            .task(id: searchText) {
+                let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+                let next: String? = trimmed.isEmpty ? nil : trimmed
+                guard next != vm.query.q else { return }
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                if Task.isCancelled { return }
+                vm.query.q = next
+                await vm.reload()
             }
             .sheet(isPresented: $showFilter) {
                 FilterSheet(query: vm.query, taxonomies: vm.taxonomies) { newQuery in

@@ -35,15 +35,13 @@ final class SeriesDetailViewModel {
         do {
             async let detailTask = api.detail(id: mangaID)
             async let chaptersTask = api.chapters(mangaID: mangaID)
-            let (detail, chapters) = try await (detailTask, chaptersTask)
+            async let similarTask = api.similar(id: mangaID)
+            let (detail, chapters, similarList) = try await (detailTask, chaptersTask, similarTask)
             self.detail = detail
             self.chapters = chapters
+            self.similar = similarList
         } catch {
             errorMessage = (error as? APIError)?.errorDescription ?? "Gagal memuat seri"
-        }
-
-        if let similarList = try? await api.similar(id: mangaID) {
-            similar = similarList
         }
 
         isLoading = false
