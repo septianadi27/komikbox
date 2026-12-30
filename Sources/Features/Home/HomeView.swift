@@ -24,7 +24,7 @@ struct HomeView: View {
                         ScrollPin(controller: scrollController)
                         HStack(alignment: .center) {
                             Text(Strings.appName)
-                                .font(.title3.bold())
+                                .font(.title2.bold())
                             Spacer(minLength: 0)
                             Button {
                                 showSettings = true

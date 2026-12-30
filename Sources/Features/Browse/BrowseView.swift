@@ -47,7 +47,7 @@ struct BrowseView: View {
                     ScrollPin(controller: scrollController)
                     HStack(alignment: .center) {
                         Text("Jelajah")
-                            .font(.title3.bold())
+                            .font(.title2.bold())
                         Spacer(minLength: 0)
                     }
                     .padding(.horizontal, Spacing.l)
