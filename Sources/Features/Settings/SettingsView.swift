@@ -37,6 +37,15 @@ struct SettingsView: View {
                             Text(item.label).tag(item)
                         }
                     }
+                    Toggle("Layar selalu menyala", isOn: $s.alwaysAwake)
+                    if s.alwaysAwake {
+                        Picker("Batas waktu menyala", selection: $s.alwaysAwakeMinutes) {
+                            ForEach(AwakeTimeout.allCases) { item in
+                                Text(item.label).tag(item.rawValue)
+                            }
+                        }
+                    }
+                    Toggle("Tap untuk turun 1 layar", isOn: $s.tapToScroll)
                     HStack(spacing: Spacing.s) {
                         Text("Kecepatan autoscroll")
                         Slider(value: $s.autoScrollSpeed, in: 15...240, step: 5)

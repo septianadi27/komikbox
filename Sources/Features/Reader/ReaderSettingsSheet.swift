@@ -21,6 +21,28 @@ struct ReaderSettingsSheet: View {
                     }
                 }
 
+                Section("Membaca") {
+                    Toggle(isOn: $s.alwaysAwake) {
+                        Label { Text("Layar selalu menyala") } icon: { PIcon(icon: Ph.lightning, size: 16) }
+                    }
+                    if s.alwaysAwake {
+                        Picker("Batas waktu menyala", selection: $s.alwaysAwakeMinutes) {
+                            ForEach(AwakeTimeout.allCases) { item in
+                                Text(item.label).tag(item.rawValue)
+                            }
+                        }
+                        Text("Dihitung sejak reader dibuka. Setelah batas tercapai layar boleh padam, auto-scroll dijeda, dan ada getaran.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Toggle(isOn: $s.tapToScroll) {
+                        Label { Text("Tap untuk turun 1 layar") } icon: { PIcon(icon: Ph.caretDown, weight: .bold, size: 16) }
+                    }
+                    Text("Saat aktif, ketuk layar untuk menggulir turun satu layar; ketuk dua kali untuk menyembunyikan kontrol.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
                 Section("Lanjut otomatis") {
                     Toggle(isOn: $s.autoNext) {
                         Label { Text("Infinity Chapter") } icon: { PIcon(icon: Ph.infinity, size: 16) }

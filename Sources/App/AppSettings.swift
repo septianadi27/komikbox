@@ -54,6 +54,24 @@ enum ReadingStatus: String, CaseIterable, Identifiable, Codable {
     }
 }
 
+enum AwakeTimeout: Int, CaseIterable, Identifiable {
+    case m30 = 30
+    case m60 = 60
+    case m120 = 120
+    case m240 = 240
+
+    var id: Int { rawValue }
+
+    var label: String {
+        switch self {
+        case .m30: return "30 menit"
+        case .m60: return "1 jam"
+        case .m120: return "2 jam"
+        case .m240: return "4 jam"
+        }
+    }
+}
+
 enum ReadingBackground: String, CaseIterable, Identifiable {
     case system, black, white, sepia
 
@@ -82,6 +100,9 @@ final class AppSettings {
         static let hasOnboarded = "settings.hasOnboarded"
         static let readingBackground = "settings.readingBackground"
         static let autoScrollSpeed = "settings.autoScrollSpeed"
+        static let alwaysAwake = "settings.alwaysAwake"
+        static let alwaysAwakeMinutes = "settings.alwaysAwakeMinutes"
+        static let tapToScroll = "settings.tapToScroll"
         static let qualityResetV2 = "settings.qualityResetV2"
     }
 
@@ -95,6 +116,9 @@ final class AppSettings {
     var hasOnboarded: Bool { didSet { defaults.set(hasOnboarded, forKey: Keys.hasOnboarded) } }
     var readingBackground: ReadingBackground { didSet { defaults.set(readingBackground.rawValue, forKey: Keys.readingBackground) } }
     var autoScrollSpeed: Double { didSet { defaults.set(autoScrollSpeed, forKey: Keys.autoScrollSpeed) } }
+    var alwaysAwake: Bool { didSet { defaults.set(alwaysAwake, forKey: Keys.alwaysAwake) } }
+    var alwaysAwakeMinutes: Int { didSet { defaults.set(alwaysAwakeMinutes, forKey: Keys.alwaysAwakeMinutes) } }
+    var tapToScroll: Bool { didSet { defaults.set(tapToScroll, forKey: Keys.tapToScroll) } }
 
     init() {
         let d = UserDefaults.standard
@@ -113,6 +137,10 @@ final class AppSettings {
         hasOnboarded = d.bool(forKey: Keys.hasOnboarded)
         readingBackground = ReadingBackground(rawValue: d.string(forKey: Keys.readingBackground) ?? "") ?? .system
         autoScrollSpeed = d.object(forKey: Keys.autoScrollSpeed) as? Double ?? 90
+        alwaysAwake = d.object(forKey: Keys.alwaysAwake) as? Bool ?? true
+        let storedAwake = d.object(forKey: Keys.alwaysAwakeMinutes) as? Int ?? 60
+        alwaysAwakeMinutes = AwakeTimeout(rawValue: storedAwake)?.rawValue ?? 60
+        tapToScroll = d.object(forKey: Keys.tapToScroll) as? Bool ?? false
     }
 
     var apiBaseURL: URL {

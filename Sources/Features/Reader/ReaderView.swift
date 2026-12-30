@@ -73,9 +73,18 @@ struct ReaderView: View {
                     MessageView(icon: Ph.images, title: "Chapter belum tersedia", message: "Tidak ada halaman untuk chapter ini.")
                 } else {
                     scrollContent(geo: geo)
-                        .onTapGesture {
+                        .onTapGesture(count: 2) {
                             withAnimation(.easeInOut(duration: 0.2)) {
                                 chromeVisible.toggle()
+                            }
+                        }
+                        .onTapGesture(count: 1) {
+                            if settings.tapToScroll {
+                                scrollDownOneScreen()
+                            } else {
+                                withAnimation(.easeInOut(duration: 0.2)) {
+                                    chromeVisible.toggle()
+                                }
                             }
                         }
                 }
@@ -90,13 +99,19 @@ struct ReaderView: View {
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
-            UIApplication.shared.isIdleTimerDisabled = true
+            readerOpenedAt = Date()
+            awakeExpired = false
+            applyIdleTimer()
         }
         .onDisappear {
+            awakeTask?.cancel()
+            awakeTask = nil
             UIApplication.shared.isIdleTimerDisabled = false
             persistTask?.cancel()
             vm.persistProgress(store: store)
         }
+        .onChange(of: settings.alwaysAwake) { _, _ in applyIdleTimer() }
+        .onChange(of: settings.alwaysAwakeMinutes) { _, _ in applyIdleTimer() }
         .task {
             vm.configure(baseURL: settings.apiBaseURL)
             await load(currentChapterID)
@@ -232,6 +247,45 @@ struct ReaderView: View {
 
     private func prefetchIfNeeded() {
         Task { await vm.prefetchNext(settings: settings) }
+    }
+
+    /// Atur izin layar selalu menyala + batas waktu mutlak sejak reader dibuka.
+    private func applyIdleTimer() {
+        awakeTask?.cancel()
+        awakeTask = nil
+        guard settings.alwaysAwake, !awakeExpired else {
+            UIApplication.shared.isIdleTimerDisabled = false
+            return
+        }
+        let limit = TimeInterval(settings.alwaysAwakeMinutes * 60)
+        let elapsed = Date().timeIntervalSince(readerOpenedAt)
+        let remaining = limit - elapsed
+        guard remaining > 0 else {
+            expireAwakeTimer()
+            return
+        }
+        UIApplication.shared.isIdleTimerDisabled = true
+        awakeTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64(remaining * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            expireAwakeTimer()
+        }
+    }
+
+    private func expireAwakeTimer() {
+        awakeExpired = true
+        UIApplication.shared.isIdleTimerDisabled = false
+        autoScrollOn = false
+        UINotificationFeedbackGenerator().notificationOccurred(.warning)
+    }
+
+    private func scrollDownOneScreen() {
+        guard let sv = scrollController.scrollView else { return }
+        let maxY = max(sv.contentSize.height - sv.bounds.height + sv.adjustedContentInset.bottom, 0)
+        let step = max(sv.bounds.height * 0.92, 200)
+        let next = min(sv.contentOffset.y + step, maxY)
+        guard next > sv.contentOffset.y + 1 else { return }
+        sv.setContentOffset(CGPoint(x: sv.contentOffset.x, y: next), animated: true)
     }
 
     private func rebuildHeights(width: CGFloat) {
@@ -421,6 +475,9 @@ struct ReaderView: View {
     }
 
     @State private var lastKnownWidth: CGFloat = 390
+    @State private var readerOpenedAt = Date()
+    @State private var awakeTask: Task<Void, Never>?
+    @State private var awakeExpired = false
 
     private func handleEnd() {
         guard !endHandled else { return }
