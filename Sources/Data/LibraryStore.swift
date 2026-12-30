@@ -25,7 +25,7 @@ struct ContinueItem: Identifiable, Equatable {
     let title: String
     let coverURL: URL?
     let chapterID: String
-    let chapterNumber: Int
+    let chapterNumber: Double
     let pageIndex: Int
     let pageOffset: Double
     let pageCount: Int
@@ -56,7 +56,7 @@ final class LibraryStore {
         let filtered = status.map { value in all.filter { $0.readingStatus == value } } ?? all
         switch sort {
         case .latestRelease:
-            return filtered.sorted { ($0.latestChapterNumber ?? 0) > ($1.latestChapterNumber ?? 0) }
+            return filtered.sorted { ($0.latestNumber ?? 0) > ($1.latestNumber ?? 0) }
         case .updated:
             return filtered.sorted { $0.updatedAt > $1.updatedAt }
         case .addedTime:
@@ -68,15 +68,19 @@ final class LibraryStore {
         mangaID: String,
         title: String,
         coverURLString: String?,
-        latestChapterNumber: Int?,
+        latestChapterNumber: Double?,
         latestChapterID: String? = nil,
         status: ReadingStatus
     ) {
+        let rounded = latestChapterNumber.map { Int($0.rounded()) }
         if let existing = bookmark(mangaID: mangaID) {
             existing.title = title
             existing.coverURL = coverURLString
             existing.readingStatus = status
-            existing.latestChapterNumber = latestChapterNumber ?? existing.latestChapterNumber
+            if let latestChapterNumber {
+                existing.latestChapterNumber = rounded
+                existing.latestChapterNumberValue = latestChapterNumber
+            }
             if let latestChapterID { existing.latestChapterID = latestChapterID }
             existing.updatedAt = Date()
         } else {
@@ -85,9 +89,11 @@ final class LibraryStore {
                 title: title,
                 coverURL: coverURLString,
                 readingStatus: status,
-                latestChapterNumber: latestChapterNumber,
+                latestChapterNumber: rounded,
                 latestChapterID: latestChapterID,
-                seenLatestChapterNumber: latestChapterNumber
+                seenLatestChapterNumber: rounded,
+                latestChapterNumberValue: latestChapterNumber,
+                seenLatestChapterNumberValue: latestChapterNumber
             )
             context.insert(item)
         }
@@ -109,6 +115,7 @@ final class LibraryStore {
     func markSeen(mangaID: String) {
         guard let item = bookmark(mangaID: mangaID) else { return }
         item.seenLatestChapterNumber = item.latestChapterNumber
+        item.seenLatestChapterNumberValue = item.latestNumber
         save()
     }
 
@@ -139,8 +146,9 @@ final class LibraryStore {
                 }
                 guard let detail, let item = bookmark(mangaID: id) else { continue }
                 let newNumber = detail.latestChapterNumber ?? 0
-                if Double(item.latestChapterNumber ?? 0) != newNumber {
+                if (item.latestNumber ?? 0) != newNumber {
                     item.latestChapterNumber = Int(newNumber.rounded())
+                    item.latestChapterNumberValue = newNumber
                     item.latestChapterID = detail.latestChapterID
                     item.updatedAt = Date()
                 }
@@ -161,7 +169,7 @@ final class LibraryStore {
         mangaID: String,
         mangaTitle: String,
         coverURLString: String?,
-        chapterNumber: Int,
+        chapterNumber: Double,
         pageIndex: Int,
         pageOffset: Double,
         pageCount: Int,
@@ -175,7 +183,8 @@ final class LibraryStore {
             existing.mangaID = mangaID
             existing.mangaTitle = mangaTitle
             if let coverURLString { existing.coverURL = coverURLString }
-            existing.chapterNumber = chapterNumber
+            existing.chapterNumber = Int(chapterNumber.rounded())
+            existing.chapterNumberValue = chapterNumber
             existing.pageIndex = safeIndex
             existing.pageOffset = safeOffset
             existing.pageCount = safeCount
@@ -188,12 +197,13 @@ final class LibraryStore {
                     mangaID: mangaID,
                     mangaTitle: mangaTitle,
                     coverURL: coverURLString,
-                    chapterNumber: chapterNumber,
+                    chapterNumber: Int(chapterNumber.rounded()),
                     pageIndex: safeIndex,
                     pageOffset: safeOffset,
                     pageCount: safeCount,
                     isCompleted: false,
-                    nextChapterID: nextChapterID
+                    nextChapterID: nextChapterID,
+                    chapterNumberValue: chapterNumber
                 )
             )
         }
@@ -231,7 +241,7 @@ final class LibraryStore {
                         title: entry.mangaTitle,
                         coverURL: cover,
                         chapterID: next,
-                        chapterNumber: entry.chapterNumber + 1,
+                        chapterNumber: entry.chapterNumberDisplay + 1,
                         pageIndex: 0,
                         pageOffset: 0,
                         pageCount: 0
@@ -244,7 +254,7 @@ final class LibraryStore {
                         title: entry.mangaTitle,
                         coverURL: cover,
                         chapterID: entry.chapterID,
-                        chapterNumber: entry.chapterNumber,
+                        chapterNumber: entry.chapterNumberDisplay,
                         pageIndex: entry.pageIndex,
                         pageOffset: entry.pageOffset,
                         pageCount: entry.pageCount
@@ -299,8 +309,10 @@ final class LibraryStore {
             let coverURL: String?
             let readingStatus: String
             let latestChapterNumber: Int?
+            let latestChapterNumberValue: Double?
             let latestChapterID: String?
             let seenLatestChapterNumber: Int?
+            let seenLatestChapterNumberValue: Double?
             let isMuted: Bool?
             let addedAt: Date
         }
@@ -311,6 +323,7 @@ final class LibraryStore {
             let mangaTitle: String
             let coverURL: String?
             let chapterNumber: Int
+            let chapterNumberValue: Double?
             let pageIndex: Int
             let pageOffset: Double
             let pageCount: Int
@@ -331,14 +344,17 @@ final class LibraryStore {
                 Backup.BookmarkDTO(
                     mangaID: $0.mangaID, title: $0.title, coverURL: $0.coverURL,
                     readingStatus: $0.readingStatusRaw, latestChapterNumber: $0.latestChapterNumber,
+                    latestChapterNumberValue: $0.latestChapterNumberValue,
                     latestChapterID: $0.latestChapterID, seenLatestChapterNumber: $0.seenLatestChapterNumber,
+                    seenLatestChapterNumberValue: $0.seenLatestChapterNumberValue,
                     isMuted: $0.isMuted, addedAt: $0.addedAt
                 )
             },
             progress: history().map {
                 Backup.ProgressDTO(
                     chapterID: $0.chapterID, mangaID: $0.mangaID, mangaTitle: $0.mangaTitle,
-                    coverURL: $0.coverURL, chapterNumber: $0.chapterNumber, pageIndex: $0.pageIndex,
+                    coverURL: $0.coverURL, chapterNumber: $0.chapterNumber,
+                    chapterNumberValue: $0.chapterNumberValue, pageIndex: $0.pageIndex,
                     pageOffset: $0.pageOffset, pageCount: $0.pageCount, isCompleted: $0.isCompleted,
                     nextChapterID: $0.nextChapterID, updatedAt: $0.updatedAt
                 )
@@ -361,8 +377,10 @@ final class LibraryStore {
                 existing.coverURL = dto.coverURL
                 existing.readingStatusRaw = dto.readingStatus
                 existing.latestChapterNumber = dto.latestChapterNumber
+                existing.latestChapterNumberValue = dto.latestChapterNumberValue
                 existing.latestChapterID = dto.latestChapterID
                 existing.seenLatestChapterNumber = dto.seenLatestChapterNumber
+                existing.seenLatestChapterNumberValue = dto.seenLatestChapterNumberValue
                 existing.isMuted = dto.isMuted
             } else {
                 let item = Bookmark(
@@ -370,7 +388,9 @@ final class LibraryStore {
                     readingStatus: ReadingStatus(rawValue: dto.readingStatus) ?? .reading,
                     latestChapterNumber: dto.latestChapterNumber, latestChapterID: dto.latestChapterID,
                     seenLatestChapterNumber: dto.seenLatestChapterNumber, isMuted: dto.isMuted,
-                    addedAt: dto.addedAt, updatedAt: dto.addedAt
+                    addedAt: dto.addedAt, updatedAt: dto.addedAt,
+                    latestChapterNumberValue: dto.latestChapterNumberValue,
+                    seenLatestChapterNumberValue: dto.seenLatestChapterNumberValue
                 )
                 context.insert(item)
             }
@@ -382,6 +402,7 @@ final class LibraryStore {
                 existing.pageCount = dto.pageCount
                 existing.isCompleted = existing.isCompleted || dto.isCompleted
                 existing.nextChapterID = dto.nextChapterID ?? existing.nextChapterID
+                existing.chapterNumberValue = dto.chapterNumberValue ?? existing.chapterNumberValue
                 existing.updatedAt = dto.updatedAt
             } else {
                 context.insert(
@@ -389,7 +410,8 @@ final class LibraryStore {
                         chapterID: dto.chapterID, mangaID: dto.mangaID, mangaTitle: dto.mangaTitle,
                         coverURL: dto.coverURL, chapterNumber: dto.chapterNumber, pageIndex: dto.pageIndex,
                         pageOffset: dto.pageOffset, pageCount: dto.pageCount, isCompleted: dto.isCompleted,
-                        nextChapterID: dto.nextChapterID, updatedAt: dto.updatedAt
+                        nextChapterID: dto.nextChapterID, updatedAt: dto.updatedAt,
+                        chapterNumberValue: dto.chapterNumberValue
                     )
                 )
             }

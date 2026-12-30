@@ -8,8 +8,10 @@ final class Bookmark {
     var coverURL: String?
     var readingStatusRaw: String
     var latestChapterNumber: Int?
+    var latestChapterNumberValue: Double?
     var latestChapterID: String?
     var seenLatestChapterNumber: Int?
+    var seenLatestChapterNumberValue: Double?
     var isMuted: Bool?
     var addedAt: Date
     var updatedAt: Date
@@ -24,7 +26,9 @@ final class Bookmark {
         seenLatestChapterNumber: Int?,
         isMuted: Bool? = nil,
         addedAt: Date = Date(),
-        updatedAt: Date = Date()
+        updatedAt: Date = Date(),
+        latestChapterNumberValue: Double? = nil,
+        seenLatestChapterNumberValue: Double? = nil
     ) {
         self.mangaID = mangaID
         self.title = title
@@ -36,6 +40,8 @@ final class Bookmark {
         self.isMuted = isMuted
         self.addedAt = addedAt
         self.updatedAt = updatedAt
+        self.latestChapterNumberValue = latestChapterNumberValue
+        self.seenLatestChapterNumberValue = seenLatestChapterNumberValue
     }
 
     var readingStatus: ReadingStatus {
@@ -43,9 +49,18 @@ final class Bookmark {
         set { readingStatusRaw = newValue.rawValue }
     }
 
+    /// Nomor chapter pecahan (mis. 12.5) — fallback ke nilai Int lama.
+    var latestNumber: Double? {
+        latestChapterNumberValue ?? latestChapterNumber.map(Double.init)
+    }
+
+    var seenNumber: Double? {
+        seenLatestChapterNumberValue ?? seenLatestChapterNumber.map(Double.init)
+    }
+
     var hasUpdate: Bool {
         guard isMuted != true else { return false }
-        guard let latest = latestChapterNumber, let seen = seenLatestChapterNumber else {
+        guard let latest = latestNumber, let seen = seenNumber else {
             return false
         }
         return latest > seen
@@ -59,6 +74,7 @@ final class ChapterProgress {
     var mangaTitle: String
     var coverURL: String?
     var chapterNumber: Int
+    var chapterNumberValue: Double?
     var pageIndex: Int
     var pageOffset: Double
     var pageCount: Int
@@ -77,19 +93,25 @@ final class ChapterProgress {
         pageCount: Int,
         isCompleted: Bool,
         nextChapterID: String?,
-        updatedAt: Date = Date()
+        updatedAt: Date = Date(),
+        chapterNumberValue: Double? = nil
     ) {
         self.chapterID = chapterID
         self.mangaID = mangaID
         self.mangaTitle = mangaTitle
         self.coverURL = coverURL
         self.chapterNumber = chapterNumber
+        self.chapterNumberValue = chapterNumberValue
         self.pageIndex = pageIndex
         self.pageOffset = pageOffset
         self.pageCount = pageCount
         self.isCompleted = isCompleted
         self.nextChapterID = nextChapterID
         self.updatedAt = updatedAt
+    }
+
+    var chapterNumberDisplay: Double {
+        chapterNumberValue ?? Double(chapterNumber)
     }
 }
 
@@ -99,6 +121,7 @@ final class DownloadedChapter {
     var mangaID: String
     var mangaTitle: String
     var chapterNumber: Int
+    var chapterNumberValue: Double?
     var qualityRaw: String
     var pageCount: Int
     var byteSize: Int64
@@ -124,12 +147,14 @@ final class DownloadedChapter {
         orderedChapterIDs: [String] = [],
         pageWidths: [Int]? = nil,
         pageHeights: [Int]? = nil,
-        downloadedAt: Date = Date()
+        downloadedAt: Date = Date(),
+        chapterNumberValue: Double? = nil
     ) {
         self.chapterID = chapterID
         self.mangaID = mangaID
         self.mangaTitle = mangaTitle
         self.chapterNumber = chapterNumber
+        self.chapterNumberValue = chapterNumberValue
         self.qualityRaw = quality.rawValue
         self.pageCount = pageCount
         self.byteSize = byteSize
@@ -145,6 +170,10 @@ final class DownloadedChapter {
     var state: DownloadState {
         get { DownloadState(rawValue: stateRaw) ?? .queued }
         set { stateRaw = newValue.rawValue }
+    }
+
+    var chapterNumberDisplay: Double {
+        chapterNumberValue ?? Double(chapterNumber)
     }
 }
 

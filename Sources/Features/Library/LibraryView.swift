@@ -133,7 +133,7 @@ struct LibraryView: View {
         let base = statusFilter.map { status in bookmarks.filter { $0.readingStatus == status } } ?? bookmarks
         switch sort {
         case .latestRelease:
-            return base.sorted { ($0.latestChapterNumber ?? 0) > ($1.latestChapterNumber ?? 0) }
+            return base.sorted { ($0.latestNumber ?? 0) > ($1.latestNumber ?? 0) }
         case .updated:
             return base.sorted { $0.updatedAt > $1.updatedAt }
         case .addedTime:
@@ -219,7 +219,7 @@ struct LibraryView: View {
                     BadgeView(text: item.readingStatus.label, icon: statusIcon(item.readingStatus), tint: statusTint(item.readingStatus))
 
                     if let progress {
-                        Text("Ch. \(progress.chapterNumber) · hal \(progress.pageIndex + 1)/\(max(progress.pageCount, 1))")
+                        Text("Ch. \(Formatters.chapter(progress.chapterNumberDisplay)) · hal \(progress.pageIndex + 1)/\(max(progress.pageCount, 1))")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         ProgressView(value: fraction)
@@ -227,8 +227,8 @@ struct LibraryView: View {
                         Text("\(Int(fraction * 100))% · dibaca \(Formatters.relative(progress.updatedAt))")
                             .font(.caption2.monospacedDigit())
                             .foregroundStyle(.secondary)
-                    } else if let latest = item.latestChapterNumber {
-                        Text("Ch. \(Formatters.chapter(Double(latest)))")
+                    } else if let latest = item.latestNumber {
+                        Text("Ch. \(Formatters.chapter(latest))")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -398,7 +398,7 @@ struct LibraryView: View {
     private func queueCard(_ item: DownloadedChapter) -> some View {
         HStack(spacing: Spacing.m) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(item.mangaTitle) · Ch. \(item.chapterNumber)")
+                Text("\(item.mangaTitle) · Ch. \(Formatters.chapter(item.chapterNumberDisplay))")
                     .font(.subheadline.weight(.medium))
                     .lineLimit(1)
                 switch item.state {
@@ -488,7 +488,7 @@ struct LibraryView: View {
                         )
                     } label: {
                         HStack {
-                            Text("Chapter \(item.chapterNumber)")
+                            Text("Chapter \(Formatters.chapter(item.chapterNumberDisplay))")
                                 .font(.subheadline.weight(.medium))
                             Spacer()
                             Text(Formatters.bytes(item.byteSize))
@@ -506,7 +506,7 @@ struct LibraryView: View {
                             .frame(width: 36, height: 36)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Hapus chapter \(item.chapterNumber)")
+                    .accessibilityLabel("Hapus chapter \(Formatters.chapter(item.chapterNumberDisplay))")
                 }
                 .padding(.horizontal, Spacing.m)
                 .padding(.vertical, 10)
@@ -530,7 +530,7 @@ struct LibraryView: View {
         }
         return order.compactMap { id in
             guard let entry = map[id] else { return nil }
-            return (mangaID: id, title: entry.0, items: entry.1.sorted { $0.chapterNumber > $1.chapterNumber })
+            return (mangaID: id, title: entry.0, items: entry.1.sorted { $0.chapterNumberDisplay > $1.chapterNumberDisplay })
         }
     }
 
@@ -603,7 +603,7 @@ struct LibraryView: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(AppColor.textPrimary)
                             .lineLimit(2)
-                        Text("Ch. \(item.chapterNumber) · hal \(item.pageIndex + 1)/\(max(item.pageCount, 1))\(item.isCompleted ? " · selesai" : "")")
+                        Text("Ch. \(Formatters.chapter(item.chapterNumberDisplay)) · hal \(item.pageIndex + 1)/\(max(item.pageCount, 1))\(item.isCompleted ? " · selesai" : "")")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         Text(Formatters.relative(item.updatedAt))

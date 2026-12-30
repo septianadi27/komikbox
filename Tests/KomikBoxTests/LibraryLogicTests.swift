@@ -91,6 +91,21 @@ final class LibraryLogicTests: XCTestCase {
         XCTAssertTrue(store.continueItems().isEmpty)
     }
 
+    func testFractionalChapterNumbersPersist() throws {
+        let store = try makeStore()
+        store.upsertBookmark(mangaID: "m1", title: "Satu", coverURLString: nil, latestChapterNumber: 112.3, status: .reading)
+        let bookmark = try XCTUnwrap(store.bookmark(mangaID: "m1"))
+        XCTAssertEqual(bookmark.latestNumber ?? 0, 112.3, accuracy: 0.001)
+
+        store.recordProgress(
+            chapterID: "c1", mangaID: "m1", mangaTitle: "Satu", coverURLString: nil,
+            chapterNumber: 12.5, pageIndex: 0, pageOffset: 0, pageCount: 20, nextChapterID: nil
+        )
+        let progress = try XCTUnwrap(store.progress(chapterID: "c1"))
+        XCTAssertEqual(progress.chapterNumberDisplay, 12.5, accuracy: 0.001)
+        XCTAssertEqual(store.continueItems().first?.chapterNumber ?? 0, 12.5, accuracy: 0.001)
+    }
+
     func testSearchHistoryDeduplicates() throws {
         let store = try makeStore()
         store.recordSearch("emperor")

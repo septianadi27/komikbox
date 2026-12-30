@@ -125,7 +125,7 @@ struct HomeView: View {
                 Text(item.title)
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(2)
-                Text("Ch. \(item.chapterNumber)" + (item.pageCount > 0 ? " · hal \(item.pageIndex + 1)/\(item.pageCount)" : ""))
+                Text("Ch. \(Formatters.chapter(item.chapterNumber))" + (item.pageCount > 0 ? " · hal \(item.pageIndex + 1)/\(item.pageCount)" : ""))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 if item.pageCount > 0 {
@@ -157,8 +157,8 @@ struct HomeView: View {
                                     Text(item.title)
                                         .font(.subheadline.weight(.semibold))
                                         .lineLimit(1)
-                                    if let latest = item.latestChapterNumber {
-                                        BadgeView(text: "Chapter \(latest) baru", icon: Ph.sparkle, tint: .orange)
+                                    if let latest = item.latestNumber {
+                                        BadgeView(text: "Chapter \(Formatters.chapter(latest)) baru", icon: Ph.sparkle, tint: .orange)
                                     }
                                 }
                             }

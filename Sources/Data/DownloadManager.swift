@@ -71,6 +71,8 @@ final class DownloadManager {
             existing.state = .queued
             existing.qualityRaw = settings.downloadQuality.rawValue
             existing.orderedChapterIDs = orderedChapterIDs
+            existing.chapterNumber = Int(chapter.chapterNumber.rounded())
+            existing.chapterNumberValue = chapter.chapterNumber
         } else {
             let item = DownloadedChapter(
                 chapterID: chapter.chapterID,
@@ -80,7 +82,8 @@ final class DownloadManager {
                 quality: settings.downloadQuality,
                 state: .queued,
                 siblingChapterNumbers: siblingNumbers,
-                orderedChapterIDs: orderedChapterIDs
+                orderedChapterIDs: orderedChapterIDs,
+                chapterNumberValue: chapter.chapterNumber
             )
             context.insert(item)
         }

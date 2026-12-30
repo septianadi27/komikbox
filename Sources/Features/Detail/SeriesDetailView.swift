@@ -528,7 +528,7 @@ struct SeriesDetailView: View {
             mangaID: mangaID,
             title: vm.detail?.title ?? title ?? "",
             coverURLString: vm.detail?.coverURL?.absoluteString ?? coverURL,
-            latestChapterNumber: Formatters.chapterInt(vm.detail?.latestChapterNumber ?? vm.chapters.first?.chapterNumber),
+            latestChapterNumber: vm.detail?.latestChapterNumber ?? vm.chapters.first?.chapterNumber,
             latestChapterID: vm.detail?.latestChapterID,
             status: status
         )

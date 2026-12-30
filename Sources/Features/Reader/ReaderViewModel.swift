@@ -81,7 +81,7 @@ final class ReaderViewModel {
 
         if let record = downloads.doneRecord(chapterID: chapterID) {
             pages = downloads.localPages(chapterID: chapterID)
-            chapterNumber = Double(record.chapterNumber)
+            chapterNumber = record.chapterNumberDisplay
             orderedChapterIDs = record.orderedChapterIDs
             pageStates = Dictionary(uniqueKeysWithValues: pages.map { ($0.url, ImageState.loading) })
             pageIndex = ReaderLogic.clampPage(stored?.pageIndex ?? 0, pageCount: pages.count)
@@ -100,7 +100,7 @@ final class ReaderViewModel {
                     mangaID: mangaID,
                     mangaTitle: mangaTitle,
                     coverURLString: coverURLString,
-                    chapterNumber: Int(detail.chapterNumber.rounded()),
+                    chapterNumber: detail.chapterNumber,
                     pageIndex: pageIndex,
                     pageOffset: pageOffset,
                     pageCount: pages.count,
@@ -159,7 +159,7 @@ final class ReaderViewModel {
             mangaID: mangaID,
             mangaTitle: mangaTitle,
             coverURLString: coverURLString,
-            chapterNumber: Int(chapterNumber.rounded()),
+            chapterNumber: chapterNumber,
             pageIndex: pageIndex,
             pageOffset: pageOffset,
             pageCount: pages.count,
