@@ -45,6 +45,14 @@ struct BrowseView: View {
         Group {
             ScrollView {
                     ScrollPin(controller: scrollController)
+                    HStack(alignment: .center) {
+                        Text("Jelajah")
+                            .font(.title3.bold())
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, Spacing.l)
+                    .padding(.top, 4)
+
                     HStack(spacing: 8) {
                         Button {
                             showFilter = true
@@ -143,8 +151,7 @@ struct BrowseView: View {
                     }
                 }
             .background { AppBackground() }
-            .navigationTitle("Jelajah")
-            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
             .coordinateSpace(name: "tabScroll")
             .onPreferenceChange(ScrollYKey.self) { value in
                 TabChrome.shared.updateOffset(-value)
