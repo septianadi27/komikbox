@@ -46,12 +46,7 @@ struct ReaderView: View {
     }
 
     private var readerBackground: Color {
-        switch settings.readingBackground {
-        case .system: return AppColor.background
-        case .black: return .black
-        case .white: return .white
-        case .sepia: return Color(red: 0.96, green: 0.93, blue: 0.85)
-        }
+        AppColor.background
     }
 
     var body: some View {
@@ -174,16 +169,6 @@ struct ReaderView: View {
                 .scrollTargetLayout()
             }
             .coordinateSpace(name: "readerScroll")
-            .overlay(alignment: .top) {
-                LinearGradient(colors: [readerBackground, readerBackground.opacity(0)], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 44)
-                    .allowsHitTesting(false)
-            }
-            .overlay(alignment: .bottom) {
-                LinearGradient(colors: [readerBackground.opacity(0), readerBackground], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 44)
-                    .allowsHitTesting(false)
-            }
             .scrollPosition(id: $scrollID)
             .onPreferenceChange(PageFrameKey.self) { frames in
                 handleFrames(frames)
@@ -284,7 +269,7 @@ struct ReaderView: View {
     private func scrollDownOneScreen() {
         guard let sv = scrollController.scrollView else { return }
         let maxY = max(sv.contentSize.height - sv.bounds.height + sv.adjustedContentInset.bottom, 0)
-        let step = max(sv.bounds.height * 0.92, 200)
+        let step = max(sv.bounds.height * 0.5, 120)
         let next = min(sv.contentOffset.y + step, maxY)
         guard next > sv.contentOffset.y + 1 else { return }
         sv.setContentOffset(CGPoint(x: sv.contentOffset.x, y: next), animated: true)

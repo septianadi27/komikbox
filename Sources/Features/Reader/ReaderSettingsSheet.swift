@@ -36,9 +36,9 @@ struct ReaderSettingsSheet: View {
                             .foregroundStyle(.secondary)
                     }
                     Toggle(isOn: $s.tapToScroll) {
-                        Label { Text("Tap untuk turun 1 layar") } icon: { PIcon(icon: Ph.caretDown, weight: .bold, size: 16) }
+                        Label { Text("Tap untuk turun ½ layar") } icon: { PIcon(icon: Ph.caretDown, weight: .bold, size: 16) }
                     }
-                    Text("Saat aktif, ketuk layar untuk menggulir turun satu layar; ketuk dua kali untuk menyembunyikan kontrol.")
+                    Text("Saat aktif, ketuk layar untuk menggulir turun setengah layar; ketuk dua kali untuk menyembunyikan kontrol.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -57,13 +57,6 @@ struct ReaderSettingsSheet: View {
                         .foregroundStyle(.secondary)
                 }
 
-                Section("Tampilan baca") {
-                    Picker("Latar baca", selection: $s.readingBackground) {
-                        ForEach(ReadingBackground.allCases) { item in
-                            Text(item.label).tag(item)
-                        }
-                    }
-                }
             }
             .navigationTitle("Pengaturan baca")
             .scrollContentBackground(.hidden)

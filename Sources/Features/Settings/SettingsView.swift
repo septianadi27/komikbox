@@ -45,7 +45,7 @@ struct SettingsView: View {
                             }
                         }
                     }
-                    Toggle("Tap untuk turun 1 layar", isOn: $s.tapToScroll)
+                    Toggle("Tap untuk turun ½ layar", isOn: $s.tapToScroll)
                     HStack(spacing: Spacing.s) {
                         Text("Kecepatan autoscroll")
                         Slider(value: $s.autoScrollSpeed, in: 15...240, step: 5)

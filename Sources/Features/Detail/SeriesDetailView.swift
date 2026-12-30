@@ -60,6 +60,7 @@ struct SeriesDetailView: View {
         .navigationTitle(vm.detail?.title ?? title ?? "Detail")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
+        .toolbar(.hidden, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
         .onAppear {
             if chromeToken == nil {
