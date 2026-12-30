@@ -28,7 +28,6 @@ struct ReaderView: View {
     @State private var autoScrollOn = false
     @State private var showSettings = false
     @State private var showChapters = false
-    @State private var scrollID: URL?
     @State private var pageHeights: [CGFloat] = []
     @State private var scrollController = ScrollOffsetController()
     @State private var endHandled = false
@@ -166,10 +165,8 @@ struct ReaderView: View {
                     ScrollViewAccessor(controller: scrollController)
                         .frame(width: 0, height: 0)
                 )
-                .scrollTargetLayout()
             }
             .coordinateSpace(name: "readerScroll")
-            .scrollPosition(id: $scrollID)
             .onPreferenceChange(PageFrameKey.self) { frames in
                 handleFrames(frames)
             }
@@ -436,7 +433,6 @@ struct ReaderView: View {
         currentChapterID = id
         endHandled = false
         autoScrollOn = false
-        scrollID = nil
         didRestorePosition = false
         await vm.load(
             chapterID: id,
@@ -448,9 +444,6 @@ struct ReaderView: View {
             downloads: downloads
         )
         rebuildHeights(width: lastKnownWidth)
-        if vm.pages.indices.contains(vm.pageIndex) {
-            scrollID = vm.pages[vm.pageIndex].url
-        }
         if keepAutoScroll, !vm.pages.isEmpty {
             Task {
                 try? await Task.sleep(nanoseconds: 350_000_000)

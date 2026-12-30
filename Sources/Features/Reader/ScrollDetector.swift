@@ -54,8 +54,14 @@ struct ScrollViewAccessor: UIViewRepresentable {
             attachIfNeeded()
         }
 
+        override func didMoveToSuperview() {
+            super.didMoveToSuperview()
+            attachIfNeeded()
+        }
+
         func attachIfNeeded() {
-            guard controller?.scrollView == nil else { return }
+            // Selalu ikat ulang ke UIScrollView terdekat: setelah ganti chapter,
+            // SwiftUI bisa membuat UIScrollView baru sementara yang lama masih hidup.
             var current: UIView? = superview
             while let view = current {
                 if let scroll = view as? UIScrollView {
