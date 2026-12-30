@@ -1,4 +1,4 @@
-# Codemagic: build unsigned IPA untuk rilis tag v* (main-latest dibangun GitHub Actions).
+# Codemagic: build unsigned IPA for SideStore/AltStore.
 # SideStore signs the unsigned IPA on device with a free Apple ID; no certs here.
 workflows:
   ios-unsigned:
@@ -47,7 +47,7 @@ workflows:
           rm -rf Payload/*.app/_CodeSignature Payload/*.app/embedded.mobileprovision
           zip -qry KomikBox-unsigned.ipa Payload
           ls -lh KomikBox-unsigned.ipa
-      - name: Publish GitHub Release (tag v*)
+      - name: Publish GitHub Release (tag v* / pre-release main)
         script: |
           set -e
           if [ -z "${GITHUB_TOKEN:-}" ]; then
@@ -57,14 +57,26 @@ workflows:
           export GH_TOKEN="$GITHUB_TOKEN"
           REPO="$CM_REPO_SLUG"
           command -v gh >/dev/null 2>&1 || brew install gh
-          if [ -z "${CM_TAG:-}" ] || [ "${CM_TAG}" = "main-latest" ]; then
-            echo "Bukan tag rilis; main-latest dibangun oleh GitHub Actions."
+
+          if [ -n "${CM_TAG:-}" ] && [ "${CM_TAG}" != "main-latest" ]; then
+            TAG="$CM_TAG"
+            gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1 || \
+              gh release create "$TAG" --repo "$REPO" --title "Komik Box $TAG" --generate-notes
+            gh release upload "$TAG" KomikBox-unsigned.ipa --repo "$REPO" --clobber
+            echo "Release: https://github.com/$REPO/releases/tag/$TAG"
+          elif [ "${CM_BRANCH:-}" = "main" ] || [ "${CM_TAG:-}" = "main-latest" ]; then
+            TAG="main-latest"
+            NOTES="$(printf 'Pre-release dari main\nCommit: %s\nTanggal: %s' "${CM_COMMIT:-main}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)")"
+            if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+              gh release edit "$TAG" --repo "$REPO" --prerelease --title "Komik Box (main pre-release)" --notes "$NOTES"
+            else
+              gh release create "$TAG" --repo "$REPO" --prerelease --title "Komik Box (main pre-release)" --notes "$NOTES" --target "${CM_COMMIT:-main}"
+            fi
+            gh release upload "$TAG" KomikBox-unsigned.ipa --repo "$REPO" --clobber
+            echo "Pre-release: https://github.com/$REPO/releases/tag/$TAG"
+          else
+            echo "Bukan build tag dan bukan main; lewati upload release."
             exit 0
           fi
-          TAG="$CM_TAG"
-          gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1 || \
-            gh release create "$TAG" --repo "$REPO" --title "Komik Box $TAG" --generate-notes
-          gh release upload "$TAG" KomikBox-unsigned.ipa --repo "$REPO" --clobber
-          echo "Release: https://github.com/$REPO/releases/tag/$TAG"
     artifacts:
       - KomikBox-unsigned.ipa

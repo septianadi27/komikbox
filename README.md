@@ -41,9 +41,3 @@ Detail: [`docs/RELEASE.md`](docs/RELEASE.md).
 ## Lisensi
 
 MIT — lihat [`LICENSE`](LICENSE).
-
-
-## Build & rilis
-
-- **Push ke `main`**: GitHub Actions (`.github/workflows/ios-main.yml`) menjalankan unit test, membuat IPA unsigned, dan mengganti aset pada pre-release `main-latest` (otomatis, gratis untuk repo publik). Bisa juga dipicu manual (`workflow_dispatch`).
-- **Tag `v*`**: Codemagic (`codemagic.yaml`) membuat IPA unsigned dan merilis GitHub Release.
