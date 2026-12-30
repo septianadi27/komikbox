@@ -88,6 +88,14 @@ struct ReaderView: View {
                     chrome(geo: geo)
                         .transition(.opacity)
                 }
+
+                if !vm.pages.isEmpty {
+                    VStack(spacing: 0) {
+                        progressBar
+                        Spacer(minLength: 0)
+                    }
+                    .allowsHitTesting(false)
+                }
             }
             .animation(.easeInOut(duration: 0.2), value: chromeVisible)
             .onAppear { lastKnownWidth = geo.size.width; rebuildHeights(width: geo.size.width) }
@@ -347,6 +355,20 @@ struct ReaderView: View {
         return min(max(current / Double(vm.pages.count), 0), 1)
     }
 
+    /// Garis kemajuan baca — selalu tampil, termasuk saat chrome disembunyikan.
+    private var progressBar: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Rectangle().fill(AppColor.textSecondary.opacity(0.18))
+                Rectangle().fill(AppColor.accent)
+                    .frame(width: max(g.size.width * readProgress, 0))
+            }
+        }
+        .frame(height: 2.5)
+        .animation(.linear(duration: 0.15), value: readProgress)
+        .allowsHitTesting(false)
+    }
+
     @ViewBuilder
     private func chrome(geo: GeometryProxy) -> some View {
         ZStack {
@@ -379,16 +401,6 @@ struct ReaderView: View {
 
     private var topBar: some View {
         VStack(spacing: 0) {
-            GeometryReader { g in
-                ZStack(alignment: .leading) {
-                    Rectangle().fill(AppColor.textSecondary.opacity(0.12))
-                    Rectangle().fill(AppColor.accent)
-                        .frame(width: max(g.size.width * readProgress, 0))
-                }
-            }
-            .frame(height: 2.5)
-            .animation(.linear(duration: 0.15), value: readProgress)
-
             HStack(spacing: Spacing.s) {
                 Button { dismiss() } label: {
                     topIcon(Ph.arrowLeft)
