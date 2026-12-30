@@ -20,6 +20,21 @@ struct HomeView: View {
             GeometryReader { geo in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: Spacing.l) {
+                        HStack(alignment: .center) {
+                            Text(Strings.appName)
+                                .font(.title3.bold())
+                            Spacer(minLength: 0)
+                            Button {
+                                showSettings = true
+                            } label: {
+                                PIcon(icon: Ph.gearSix, size: 19)
+                                    .frame(width: 40, height: 40)
+                                    .background(Circle().fill(AppColor.surface))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Pengaturan")
+                        }
+
                         if vm.isOffline {
                             OfflineBanner()
                                 .clipShape(RoundedRectangle(cornerRadius: Layout.radiusS))
@@ -52,23 +67,15 @@ struct HomeView: View {
 
                         feedSection
                     }
-                    .padding(Spacing.l)
+                    .padding(.horizontal, Spacing.l)
+                    .padding(.top, 4)
+                    .padding(.bottom, Spacing.l)
                     .frame(maxWidth: 700)
                     .frame(maxWidth: .infinity)
                 }
             }
             .background { AppBackground() }
-            .navigationTitle(Strings.appName)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showSettings = true
-                    } label: {
-                        PIcon(icon: Ph.gearSix, size: 20)
-                    }
-                    .accessibilityLabel("Pengaturan")
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .refreshable {
                 APIClient.clearURLCache()
                 await vm.load(store: store, forceRefresh: true)

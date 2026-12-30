@@ -18,9 +18,62 @@ struct BrowseView: View {
         ("title", "A-Z", "asc")
     ]
 
+    private func controlPill(icon: Ph, text: String, badge: Int = 0, chevron: Bool = false) -> some View {
+        HStack(spacing: 5) {
+            PIcon(icon: icon, color: AppColor.textSecondary, size: 12)
+            Text(text)
+                .font(.caption.weight(.medium))
+            if badge > 0 {
+                Text("\(badge)")
+                    .font(.caption2.bold())
+                    .padding(.horizontal, 4)
+                    .background(Capsule().fill(AppColor.accent))
+                    .foregroundStyle(.white)
+            }
+            if chevron {
+                PIcon(icon: Ph.caretDown, weight: .bold, color: AppColor.textSecondary, size: 9)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .foregroundStyle(AppColor.textPrimary)
+        .background(Capsule().fill(AppColor.surface))
+    }
+
     var body: some View {
         Group {
             ScrollView {
+                    HStack(spacing: 8) {
+                        Button {
+                            showFilter = true
+                        } label: {
+                            controlPill(icon: Ph.funnelSimple, text: "Filter", badge: vm.query.activeFilterCount)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Filter")
+
+                        Menu {
+                            ForEach(sortOptions, id: \.value) { option in
+                                Button {
+                                    vm.query.sort = option.value
+                                    vm.query.order = option.order
+                                    Task { await vm.reload() }
+                                } label: {
+                                    if vm.query.sort == option.value {
+                                        Label(option.label, systemImage: "checkmark")
+                                    } else {
+                                        Text(option.label)
+                                    }
+                                }
+                            }
+                        } label: {
+                            controlPill(icon: Ph.arrowsDownUp, text: sortLabel, chevron: true)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, Spacing.l)
+                    .padding(.top, 4)
+
                     if !vm.query.activeChips.isEmpty {
                         ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
@@ -66,7 +119,9 @@ struct BrowseView: View {
                             }
                         }
                     }
-                    .padding(Spacing.l)
+                    .padding(.horizontal, Spacing.l)
+                    .padding(.top, 8)
+                    .padding(.bottom, Spacing.l)
 
                     if vm.isLoading {
                         ProgressView().padding(Spacing.l)
@@ -87,49 +142,7 @@ struct BrowseView: View {
                 }
             .background { AppBackground() }
             .navigationTitle("Jelajah")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        ForEach(sortOptions, id: \.value) { option in
-                            Button {
-                                vm.query.sort = option.value
-                                vm.query.order = option.order
-                                Task { await vm.reload() }
-                            } label: {
-                                if vm.query.sort == option.value {
-                                    Label(option.label, systemImage: "checkmark")
-                                } else {
-                                    Text(option.label)
-                                }
-                            }
-                        }
-                    } label: {
-                        HStack(spacing: 4) {
-                            PIcon(icon: Ph.arrowsDownUp, size: 16)
-                            Text(sortLabel)
-                                .font(.caption)
-                        }
-                    }
-                    .accessibilityLabel("Urutan")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showFilter = true
-                    } label: {
-                        HStack(spacing: 4) {
-                            PIcon(icon: Ph.funnelSimple, size: 18)
-                            if vm.query.activeFilterCount > 0 {
-                                Text("\(vm.query.activeFilterCount)")
-                                    .font(.caption2.bold())
-                                    .padding(.horizontal, 4)
-                                    .background(Capsule().fill(AppColor.accent))
-                                    .foregroundStyle(.white)
-                            }
-                        }
-                    }
-                    .accessibilityLabel("Filter")
-                }
-            }
+            .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $showFilter) {
                 FilterSheet(query: vm.query, taxonomies: vm.taxonomies) { newQuery in
                     vm.query = newQuery

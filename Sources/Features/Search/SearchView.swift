@@ -32,12 +32,15 @@ struct SearchView: View {
                             resultsSection
                         }
                     }
-                    .padding(Spacing.l)
+                    .padding(.horizontal, Spacing.l)
+                    .padding(.top, 4)
+                    .padding(.bottom, Spacing.l)
                     .frame(maxWidth: 700)
                     .frame(maxWidth: .infinity)
                 }
             .background { AppBackground() }
             .navigationTitle("Cari")
+            .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $vm.text, placement: .navigationBarDrawer(displayMode: .always), prompt: vm.field.placeholder)
             .task(id: "\(vm.field.rawValue)|\(vm.text)") {
                 let current = vm.text

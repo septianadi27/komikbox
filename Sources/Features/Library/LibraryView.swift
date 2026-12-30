@@ -54,13 +54,16 @@ struct LibraryView: View {
                     historyContent(entries: entries)
                 }
             }
-            .padding(Spacing.l)
+            .padding(.horizontal, Spacing.l)
+            .padding(.top, 4)
+            .padding(.bottom, Spacing.l)
             .frame(maxWidth: 700)
             .frame(maxWidth: .infinity)
         }
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Cari di Rak")
         .background { AppBackground() }
         .navigationTitle("Rak")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     // MARK: - Top chips
